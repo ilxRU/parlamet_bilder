@@ -1159,7 +1159,7 @@
       }
     } else if (currentSum > totalSeats) {
       const fractions = rawCounts.map((v, i) => ({ i, frac: v - Math.floor(v) }));
-      fractions.sort((a, b) => a.frac - b.frac);
+      fractions.sort((a, b) => b.frac - a.frac);
       let idx = 0;
       while (currentSum > totalSeats) {
         const rowIdx = fractions[idx % rows].i;
