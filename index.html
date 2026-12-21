@@ -1044,6 +1044,7 @@
   function loadPreset(key) {
     const p = PRESETS[key];
     if (!p) return;
+
     state.title = p.title;
     state.centerLabel = p.centerLabel;
     state.showTitle = p.showTitle;
@@ -1054,16 +1055,41 @@
     state.dotDensity = p.dotDensity;
     state.centerColor = p.centerColor;
     state.bg = p.bg || "transparent";
+
+    // Полностью сбрасываем старые независимые группы и партии из черновика
+    state.parties = [];
+    state.independentGroups = [];
+
     const presetParties = (p.parties || []).filter(x => !/независим/i.test(x.name || ""));
-    const presetIndependents = (p.parties || []).filter(x => /независим/i.test(x.name || "")).map(x => ({...x, type:"independent", name:x.name || "Независимые", afterPartyId:""}));
-    const clonedParties = cloneParties(presetParties.map(x=>({...x,group: key === "duma9" ? (x.group || "Фракционные") : ""})));
+    const presetIndependents = (p.parties || []).filter(x => /независим/i.test(x.name || ""));
+
+    const clonedParties = cloneParties(
+      presetParties.map(x => ({ ...x, group: key === "duma9" ? (x.group || "Фракционные") : (x.group || "") }))
+    );
+
     const anchorParty = key === "duma9" ? clonedParties.find(x => x.name === "Справедливая Россия") : null;
-    state.independentGroups = cloneParties(presetIndependents.map(x=>({...x,group:x.group||"Внефракционные",afterPartyId:anchorParty?.id||""})));
+
+    state.independentGroups = cloneParties(
+      presetIndependents.map(x => ({
+        ...x,
+        type: "independent",
+        name: x.name || "Независимые",
+        group: x.group || "Внефракционные",
+        afterPartyId: anchorParty?.id || ""
+      }))
+    );
+
     state.parties = [...clonedParties];
-    if (anchorParty) {
-      const anchorIndex = state.parties.findIndex(x=>x.id===anchorParty.id);
-      state.parties.splice(anchorIndex+1,0,...state.independentGroups);
-    } else state.parties.push(...state.independentGroups);
+    if (anchorParty && state.independentGroups.length) {
+      const anchorIndex = state.parties.findIndex(x => x.id === anchorParty.id);
+      state.parties.splice(anchorIndex + 1, 0, ...state.independentGroups);
+    } else if (state.independentGroups.length) {
+      // Сохраняем исходную позицию независимых из пресета вместо принудительного пуша в конец
+      const origIndIdx = (p.parties || []).findIndex(x => /независим/i.test(x.name || ""));
+      const insertAt = origIndIdx >= 0 ? Math.min(origIndIdx, state.parties.length) : state.parties.length;
+      state.parties.splice(insertAt, 0, ...state.independentGroups);
+    }
+
     state.totalSeatsLimit = key === "local" ? 0 : (state.parties.reduce((sum, party) => sum + seatCount(party), 0) || 450);
     state.coalitions = [];
     state.viewFilter = "all";
@@ -1071,6 +1097,7 @@
     state.viewCoalitionFilter = "all";
     state.highlightedPartyIndex = null;
     state.hoveredPartyIndex = null;
+
     syncInputsFromState();
     renderAll();
     showToast("Загружен пресет");
@@ -1917,10 +1944,11 @@
     const box=document.getElementById("independentEditor"); if(!box)return;
     const parties=state.parties.filter(p=>!isIndependentParty(p));
     if(!state.independentGroups) state.independentGroups=state.parties.filter(isIndependentParty);
-    box.innerHTML=state.independentGroups.map(g=>`<div class="party-row" style="grid-template-columns:42px 44px minmax(130px,1fr) 100px minmax(130px,1fr) 38px;align-items:center">
+    box.innerHTML=state.independentGroups.map(g=>`<div class="party-row" style="grid-template-columns:42px 34px minmax(110px,1.2fr) 72px minmax(95px,1fr) minmax(115px,1fr) 30px;align-items:center">
       <span class="muted-note">Незав.</span><input type="color" value="${normalizeColor(g.color)}" aria-label="Цвет независимой группы">
       <input type="text" value="${escapeHtml(g.name||"")}" placeholder="Например, независимые левые" aria-label="Название группы">
       <input type="number" min="0" max="${getTotalSeats()}" value="${g.seats??""}" placeholder="Число" aria-label="Число мест">
+      <input type="text" value="${escapeHtml(g.group||"")}" placeholder="Подпись / группа" title="Произвольная подпись для легенды" list="groupList" aria-label="Группа в легенде">
       <select aria-label="Расположение после партии"><option value="">В конце списка</option>${parties.map(p=>`<option value="${escapeHtml(p.id)}" ${g.afterPartyId===p.id?"selected":""}>После: ${escapeHtml(p.name)}</option>`).join("")}</select>
       <button class="btn btn-danger btn-icon btn-sm" title="Удалить группу">✕</button></div>`).join("") || '<p class="muted-note">Группы независимых пока не добавлены.</p>';
     box.querySelectorAll('.party-row').forEach((row,i)=>{
@@ -1928,6 +1956,7 @@
       inputs[0].addEventListener('input',e=>{g.color=e.target.value;schedulePreviewRender();});
       inputs[1].addEventListener('input',e=>{g.name=e.target.value;schedulePreviewRender();});
       inputs[2].addEventListener('input',e=>{const n=e.target.value.trim();g.seats=n===""?"":Math.min(remainingSeatCapacity(state.parties.indexOf(g)),Math.max(0,Math.floor(Number(n)||0)));e.target.value=g.seats;schedulePreviewRender();});
+      inputs[3].addEventListener('input',e=>{g.group=e.target.value;schedulePreviewRender();});
       sel.addEventListener('change',e=>moveIndependentGroup(g.id,e.target.value));
       del.addEventListener('click',()=>{state.independentGroups=state.independentGroups.filter(x=>x.id!==g.id);state.parties=state.parties.filter(x=>x.id!==g.id);renderPartiesEditor();renderPreview();});
     });
@@ -2168,8 +2197,12 @@
           voteShare: p.voteShare === "" || p.voteShare === null || p.voteShare === undefined ? "" : Math.max(0,Math.min(100,Number(p.voteShare)||0)),
           districtWins: Math.max(0,Math.floor(Number(p.districtWins)||0)),
           color: normalizeColor(p.color),
-          group: p.group || ""
+          group: p.group || "",
+          ...(p.type ? { type: p.type } : {}),
+          ...(p.isIndependent !== undefined ? { isIndependent: p.isIndependent } : {}),
+          ...(p.afterPartyId !== undefined ? { afterPartyId: p.afterPartyId } : {})
         }));
+        state.independentGroups = state.parties.filter(isIndependentParty);
         state.highlightedPartyIndex = null;
         state.hoveredPartyIndex = null;
         syncInputsFromState();
