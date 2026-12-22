@@ -797,7 +797,7 @@
         <p class="muted-note">от пришедших избирателей</p>
         <p class="muted-note">Распредели все 100% голосов между партиями. Проценты используются для списочных мандатов; ниже будет показан остаток.</p>
         <div id="voteSharesEditor"></div>
-        <div class="vote-share-row" style="font-weight:700"><span>Осталось распределить</span><strong id="voteSharesRemaining">100%</strong></div>
+        <div class="vote-share-row" style="font-weight:700"><span>Недействительные голоса (бюллетени)</span><strong id="voteSharesRemaining">100%</strong></div>
       </details>
       <div class="divider"></div>
       <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="formParliament()">✓ Сформировать парламент</button>
@@ -2507,7 +2507,7 @@
   }
   function renderCoalitionEditor(){
     const box=document.getElementById("coalitionPartyChecks"), current=editingCoalitionId?state.coalitions.find(c=>c.id===editingCoalitionId):null;
-    box.innerHTML=state.parties.filter(p=>!isIndependentParty(p)).map(p=>{const assigned=state.coalitions.some(c=>c.id!==editingCoalitionId&&c.partyIds.includes(p.id));const checked=!!current&&current.partyIds.includes(p.id);return `<label class="coalition-party-option"><input type="checkbox" value="${escapeHtml(p.id)}" ${checked?"checked":""} ${assigned?"disabled":""}><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${normalizeColor(p.color)}"></span><span>${escapeHtml(p.name)}</span><span class="muted-note">${assigned?"уже в другой коалиции":effectiveSeatCount(p)+" мест"}</span></label>`;}).join("");
+    box.innerHTML=state.parties.filter(p=>!isIndependentParty(p)&&effectiveSeatCount(p)>0).map(p=>{const assigned=state.coalitions.some(c=>c.id!==editingCoalitionId&&c.partyIds.includes(p.id));const checked=!!current&&current.partyIds.includes(p.id);return `<label class="coalition-party-option"><input type="checkbox" value="${escapeHtml(p.id)}" ${checked?"checked":""} ${assigned?"disabled":""}><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${normalizeColor(p.color)}"></span><span>${escapeHtml(p.name)}</span><span class="muted-note">${assigned?"уже в другой коалиции":effectiveSeatCount(p)+" мест"}</span></label>`;}).join("");
     const pool=getAvailableIndependentPool()+(current?allocatedIndependentCount(current):0),input=document.getElementById("coalitionIndependentCount");
     input.max=pool;input.disabled=state.electionSystem==="proportional"||pool===0;
     if(!current && !input.dataset.initialized) input.value="0";
