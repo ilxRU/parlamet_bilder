@@ -1070,6 +1070,20 @@
     return state.parties.reduce((sum, p) => sum + seatCount(p), 0);
   }
 
+  function remainingSplitCapacity(exceptIndex, tab) {
+    const total = getTotalSeats();
+    const totalRem = remainingSeatCapacity(exceptIndex);
+    if ((state.electionSystem || "mixed") !== "mixed") return totalRem;
+    const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
+    const singleQuota = Math.round(total * pct / 100);
+    const listQuota = Math.max(0, total - singleQuota);
+    if (tab === "single") {
+      const usedSingle = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))), 0);
+      return Math.min(totalRem, Math.max(0, singleQuota - usedSingle));
+    }
+    const usedList = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
+    return Math.min(totalRem, Math.max(0, listQuota - usedList));
+  }
   function remainingSeatCapacity(exceptIndex = -1) {
     const used = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : seatCount(p)), 0);
     return Math.max(0, getTotalSeats() - used);
@@ -1887,7 +1901,7 @@
                 const tab = state.manualSplitTab === "single" ? "single" : "list";
                 const val = tab === "single" ? (p.singleSeats ?? 0) : (p.listSeats ?? 0);
                 return `<div class="split-box">
-                  <input class="manual-split-value" type="number" min="0" max="5000" value="${val}" title="${tab==="list"?"Списочники":"Одномандатники"}" />
+                  <input class="manual-split-value" type="number" min="0" max="${remainingSplitCapacity(idx, tab)}" value="${val}" title="${tab==="list"?"Списочники":"Одномандатники"}" />
                 </div>`;
               })()
             : `<input type="number" min="0" max="${remainingSeatCapacity(idx)}" value="${seatsVal}" placeholder="Места" title="Количество мест (не более остатка общего числа мандатов)" ${state.allocationBasis==="votes" || (state.electionSystem === "proportional" && isIndependentParty(p)) ? "disabled" : ""} />`
@@ -1923,11 +1937,15 @@
       const splitValInput = row.querySelector('.manual-split-value');
       if (splitValInput) {
         splitValInput.addEventListener("input", e => {
-          const v = Math.max(0, Math.floor(Number(e.target.value)||0));
           const tab = state.manualSplitTab === "single" ? "single" : "list";
+          const maxAllowed = remainingSplitCapacity(idx, tab);
+          const raw = Math.max(0, Math.floor(Number(e.target.value)||0));
+          const v = Math.min(raw, maxAllowed);
           if (tab === "single") state.parties[idx].singleSeats = v;
           else state.parties[idx].listSeats = v;
           state.parties[idx].seats = (Math.max(0, Math.floor(Number(state.parties[idx].singleSeats)||0))) + (Math.max(0, Math.floor(Number(state.parties[idx].listSeats)||0)));
+          e.target.value = v;
+          e.target.max = maxAllowed;
           schedulePreviewRender();
         });
       }
