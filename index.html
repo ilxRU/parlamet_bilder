@@ -752,6 +752,27 @@
             <option value="Другая Россия Э. В. Лимонова|#B3112C">Другая Россия Э. В. Лимонова</option>
             <option value="Либертарианская партия России|#FACC15">Либертарианская партия России</option>
             <option value="Пиратская партия России|#334155">Пиратская партия России</option>
+            <option value="Партия любителей пива|#D97706">Партия любителей пива</option>
+          </optgroup>
+          <optgroup label="Российская Федерация — ликвидированные и исторические партии">
+            <option value="Союз правых сил (СПС)|#0070C0">Союз правых сил (СПС)</option>
+            <option value="Наш дом — Россия (НДР)|#1E3A8A">Наш дом — Россия (НДР)</option>
+            <option value="Аграрная партия России|#228B22">Аграрная партия России</option>
+            <option value="Выбор России / Демвыбор России|#3B82F6">Выбор России / Демвыбор России</option>
+            <option value="Единство|#1D4ED8">Единство</option>
+            <option value="Отечество — Вся Россия (ОВР)|#0EA5E9">Отечество — Вся Россия (ОВР)</option>
+            <option value="Женщины России|#DB2777">Женщины России</option>
+            <option value="Партия российского единства и согласия|#0D9488">ПРЕС</option>
+            <option value="Российский общенародный союз|#7C2D12">Российский общенародный союз</option>
+            <option value="Народная партия РФ|#475569">Народная партия РФ</option>
+            <option value="Российская партия жизни|#B91C1C">Российская партия жизни</option>
+            <option value="Патриоты России|#C2410C">Патриоты России</option>
+            <option value="Правое дело|#0284C7">Правое дело</option>
+            <option value="ПАРНАС|#1D4ED8">ПАРНАС</option>
+            <option value="Партия роста|#2563EB">Партия роста</option>
+            <option value="Монархическая партия России|#7E22CE">Монархическая партия России</option>
+            <option value="Партия мира и единства|#65A30D">Партия мира и единства</option>
+            <option value="Народный союз|#7F1D1D">Народный союз</option>
           </optgroup>
           <optgroup label="Другие страны — США"><option value="Демократическая партия (США)|#2563EB">Демократическая партия</option><option value="Республиканская партия (США)|#DC2626">Республиканская партия</option><option value="Либертарианская партия (США)|#D6A500">Либертарианская партия</option><option value="Партия зелёных (США)|#16A34A">Партия зелёных</option></optgroup>
           <optgroup label="Другие страны — Великобритания"><option value="Лейбористская партия|#DC2626">Лейбористская партия</option><option value="Консервативная партия|#1D4ED8">Консервативная партия</option><option value="Либеральные демократы|#F59E0B">Либеральные демократы</option><option value="Партия зелёных Англии и Уэльса|#16A34A">Партия зелёных</option><option value="Reform UK|#0EA5E9">Reform UK</option><option value="Шотландская национальная партия|#FACC15">Шотландская национальная партия</option></optgroup>
@@ -2443,7 +2464,9 @@
     document.getElementById("viewSubtitle").textContent=`${state.title.replace(/\n/g," · ")} • ${total} мест • ${state.electionSystem==="mixed"?"смешанная":state.electionSystem==="majoritarian"?"мажоритарная":"пропорциональная"} система`;
     const filter=document.getElementById("viewFilter"); filter.value=state.viewFilter;
     const pf=document.getElementById("viewPartyFilter");
-    pf.innerHTML='<option value="all">Все партии</option>'+state.parties.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join(""); pf.value=state.viewPartyFilter;
+    const seatedParties=state.parties.filter(p=>effectiveSeatCount(p)>0);
+    if(state.viewPartyFilter!=="all" && !seatedParties.some(p=>p.id===state.viewPartyFilter)) state.viewPartyFilter="all";
+    pf.innerHTML='<option value="all">Все партии</option>'+seatedParties.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join(""); pf.value=state.viewPartyFilter;
     const cf=document.getElementById("viewCoalitionFilter");
     cf.innerHTML='<option value="all">Все коалиции</option>'+state.coalitions.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join(""); cf.value=state.viewCoalitionFilter;
     const colorMode=document.getElementById("viewColorScheme"); if(colorMode) colorMode.value=state.colorScheme||"party";
