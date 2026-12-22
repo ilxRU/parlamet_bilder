@@ -795,7 +795,7 @@
       <details class="vote-threshold-details">
         <summary>Результаты голосования избирателей</summary>
         <p class="muted-note">от пришедших избирателей</p>
-        <p class="muted-note">Распредели все 100% голосов между партиями. Проценты используются для списочных мандатов; ниже будет показан остаток.</p>
+        <p class="muted-note">Распредели от 92% до 100% голосов между партиями. Нераспределённый остаток считается недействительными голосами (бюллетенями).</p>
         <div id="voteSharesEditor"></div>
         <div class="vote-share-row" style="font-weight:700"><span>Недействительные голоса (бюллетени)</span><strong id="voteSharesRemaining">100%</strong></div>
       </details>
@@ -2429,7 +2429,7 @@
     if(state.allocationBasis==="votes"){
       const voteParties=state.parties.filter(p=>!isIndependentParty(p));
       const sum=voteParties.reduce((n,p)=>n+(p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
-      if(voteParties.some(p=>p.voteShare===""||p.voteShare===undefined) || Math.abs(sum-100)>0.001){showToast(`Распредели все 100% голосов. Сейчас указано ${sum.toFixed(1)}%`);return;}
+      if(sum < 92 - 0.001 || sum > 100 + 0.001){showToast(`Нужно распределить от 92% до 100% голосов (остаток считается недействительными бюллетенями). Сейчас указано ${sum.toFixed(1)}%`);return;}
       if(state.electionSystem==="mixed"){
         const districtQuota=Math.round(getTotalSeats()*state.singleMemberPercent/100);
         const wins=state.parties.reduce((n,p)=>n+Math.max(0,Math.floor(Number(p.districtWins)||0)),0);
