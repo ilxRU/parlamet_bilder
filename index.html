@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Конструктор парламентских схем — Гемицикл</title>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --panel: #11192b;
+      --panel-2: #162038;
+      --border: #243252;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #d97706;
+      --gold-light: #f59e0b;
+      --accent: #2563eb;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b111e; }
+    ::-webkit-scrollbar-thumb { background: #243252; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(90deg, #0b111e, #11192b, #0b111e);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(217, 119, 6, 0.15);
+      border: 1px solid rgba(217, 119, 6, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-light);
+      font-size: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .presets-bar span {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 4px;
+    }
+
+    button, select, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+    .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: #3b4f7a;
+      background: #1e2c4a;
+    }
+    .btn-primary {
+      background: var(--gold);
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #ea8b08; }
+    .btn-blue {
+      background: #1d4ed8;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    .btn-blue:hover { background: #2563eb; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    .btn-icon {
+      padding: 4px 6px;
+      min-width: 26px;
+      justify-content: center;
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 60px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .card + .card { margin-top: 16px; }
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title small {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    /* Preview stage */
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .bg-switcher {
+      display: inline-flex;
+      background: #0b111e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .bg-switcher button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bg-switcher button.active {
+      background: var(--gold);
+      color: #fff;
+    }
+
+    .preview-wrap {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+      padding: 12px;
+      transition: background 0.2s;
+    }
+    /* Светлая шахматка для прозрачного фона — чтобы чёрные подписи были видны */
+    .preview-wrap.bg-transparent {
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-color: #ffffff;
+    }
+    .preview-wrap.bg-white { background: #ffffff; }
+    .preview-wrap.bg-dark { background: #111827; }
+    .preview-wrap svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Tooltip */
+    #tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      display: none;
+      max-width: 260px;
+    }
+    #tooltip .tt-title {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 2px;
+    }
+    #tooltip .tt-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    #tooltip .tt-sub {
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+
+    /* Coalition / selection bar */
+    .selection-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #0b111e;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .selection-bar strong { color: #f8fafc; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .badge.green { border-color: #10b981; color: #6ee7b7; background: rgba(16,185,129,0.12); }
+    .badge.amber { border-color: #f59e0b; color: #fcd34d; background: rgba(245,158,11,0.12); }
+    .badge.red { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,0.12); }
+
+    /* Download buttons row */
+    .download-bar {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Editor form */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="text"], input[type="number"], textarea, select {
+      background: #0b111e;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus {
+      border-color: var(--gold-light);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 58px;
+      line-height: 1.35;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 8px 0 4px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* Party list editor */
+    .parties-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .party-row {
+      display: grid;
+      grid-template-columns: 26px 34px minmax(105px, 1.2fr) 82px minmax(90px, 1fr) 30px;
+      gap: 6px;
+      align-items: center;
+      padding: 6px;
+      border-radius: 10px;
+      background: #0b111e;
+      border: 1px solid #1e293b;
+      margin-bottom: 6px;
+      transition: border-color 0.15s;
+    }
+    .party-row:hover, .party-row.highlighted {
+      border-color: var(--gold);
+    }
+    .party-row input[type="color"] {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .party-row input[type="text"], .party-row input[type="number"] {
+      padding: 6px 7px;
+      font-size: 12px;
+    }
+    .cell-seats { display:flex; flex-direction:column; gap:4px; min-width:0; }
+    .cell-seats input { width:100%; min-width:0; }
+    .district-wins-input { border-color:#64748b !important; }
+    .party-row.votes-mode .cell-seats input:not(.district-wins-input) { display:none; }
+    .party-row.votes-proportional .cell-seats { display:none; }
+    .order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .order-btns button {
+      padding: 1px 4px;
+      font-size: 10px;
+      line-height: 1;
+      min-width: 20px;
+    }
+    @media (max-width: 640px) {
+      .party-row {
+        grid-template-columns: 24px 30px 1fr 88px 58px 32px;
+        grid-template-areas:
+          "ord col name name name del"
+          ".   .   seats grp grp grp";
+      }
+      .party-row .cell-ord { grid-area: ord; }
+      .party-row .cell-col { grid-area: col; }
+      .party-row .cell-name { grid-area: name; }
+      .party-row .cell-seats { grid-area: seats; }
+      .party-row .cell-group { grid-area: grp; }
+      .party-row .cell-del { grid-area: del; }
+      .party-row input[type="color"] {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 4px 0 8px;
+      line-height: 1.5;
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 14px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .view-screen { display:none; max-width:1440px; margin:0 auto; padding:18px 20px 60px; }
+    .view-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr); gap:16px; align-items:start; }
+    .view-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .view-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+    .view-filters label { min-width:150px; }
+    .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
+    .stat-box { background:#0b111e; border:1px solid var(--border); border-radius:10px; padding:10px; }
+    .stat-box strong { display:block; font-size:20px; }
+    .stat-box span { color:var(--muted); font-size:11px; }
+
+    .vote-threshold-details { margin:12px 0 4px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:rgba(148,163,184,.045); }
+    .vote-threshold-details summary { cursor:pointer; font-weight:700; }
+    .vote-threshold-details .muted-note { margin:8px 0; }
+    .vote-share-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--border); }
+    .vote-share-row span { min-width:0; overflow-wrap:anywhere; }
+    .vote-share-row input { width:110px; flex:0 0 110px; }
+    #voteSharesRemaining { color:#6ee7b7; font-variant-numeric:tabular-nums; }
+    #voteSharesRemaining.invalid { color:#fca5a5; }
+    .party-detail { display:flex; gap:10px; align-items:flex-start; padding:10px; border:1px solid var(--border); border-radius:10px; margin:7px 0; background:#0b111e; }
+    .party-swatch { width:13px; height:13px; border-radius:4px; flex:none; margin-top:4px; }
+    .party-detail-main { flex:1; min-width:0; }
+    .party-detail small { color:var(--muted); display:block; margin-top:3px; }
+    .coalition-row { padding:16px; border:1px solid var(--border); border-radius:12px; margin:10px 0; background:#0b111e; }
+    .coalition-members { color:var(--muted); font-size:14px; line-height:1.55; margin-top:8px; }
+    .coalition-editor { padding:14px; border:1px solid var(--border); border-radius:12px; background:#101a2b; margin:12px 0; }
+    .coalition-editor .field { font-size:15px; }
+    .coalition-editor input[type=text], .coalition-editor input[type=number] { font-size:16px; min-height:42px; }
+    .coalition-party-option { display:flex; gap:10px; align-items:center; font-size:15px; font-weight:600; padding:10px 12px; margin:7px 0; border:1px solid var(--border); border-radius:9px; background:#0b111e; }
+    .coalition-party-option input { width:18px; height:18px; }
+    .coalition-party-option .muted-note { font-size:13px; margin-left:auto; }
+    .coalition-row strong { font-size:18px; }
+    .coalition-score { font-size:16px; line-height:1.7; margin-top:8px; }
+    .majority-line { padding:8px 10px; border-radius:8px; margin-top:6px; font-size:14px; font-weight:650; }
+    .majority-yes { background:rgba(16,185,129,.12); color:#6ee7b7; }
+    .majority-no { background:rgba(239,68,68,.10); color:#fca5a5; }
+    .coalition-live-preview { margin:12px 0; padding:14px; border:1px solid var(--gold-light); border-radius:12px; background:#0b1524; }
+    .coalition-live-preview .draft-title { font-size:17px; font-weight:800; margin-bottom:8px; }
+    .coalition-live-preview .draft-seats { font-size:24px; font-weight:850; line-height:1.25; margin:4px 0 10px; }
+    .coalition-live-preview .majority-line { font-size:15px; padding:10px 12px; }
+    .coalition-live-preview .draft-empty { color:var(--muted); font-size:14px; }
+    .coalition-role { display:inline-flex; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:800; margin-left:8px; }
+    .coalition-role.government { color:#86efac; background:rgba(22,163,74,.15); border:1px solid rgba(34,197,94,.45); }
+    .coalition-role.opposition { color:#fca5a5; background:rgba(220,38,38,.14); border:1px solid rgba(239,68,68,.4); }
+    .view-seat-note { font-size:12px; color:var(--muted); margin:8px 0 0; }
+    .muted-note { color:var(--muted); font-size:11px; }
+    @media(max-width:900px){ .view-grid{grid-template-columns:1fr;} }
+    @media(max-width:640px){ .view-screen{padding:12px;} }
+    .manual-split-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 8px; padding:6px 8px; border-radius:10px; background:#0b111e; border:1px solid var(--border); flex-wrap:wrap; }
+    .manual-split-bar .muted-note { font-size:11px; }
+    .split-tabs { display:inline-grid; grid-template-columns:auto auto; gap:4px; background:#060a13; border:1px solid var(--border); border-radius:8px; padding:3px; }
+    .split-tab { border:none; background:transparent; color:var(--muted); font-size:12px; font-weight:700; padding:5px 12px; border-radius:6px; cursor:pointer; line-height:1.15; white-space:nowrap; }
+    .split-tab.active { background:#f8fafc; color:#0b111e; }
+    .split-box { display:flex; width:100%; }
+    .split-box input { font-size:12px !important; padding:6px 7px !important; width:100%; }
+    .drafts-modal-backdrop { position:fixed; inset:0; background:rgba(2,6,23,.75); backdrop-filter:blur(4px); z-index:150; display:none; align-items:center; justify-content:center; padding:16px; }
+    .drafts-modal-backdrop.open { display:flex; }
+    .drafts-modal { width:min(540px,100%); max-height:85vh; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,.55); }
+    .drafts-list { overflow:auto; margin:12px 0; display:flex; flex-direction:column; gap:8px; }
+    .draft-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:10px; background:#0b111e; border:1px solid var(--border); }
+    .draft-item-meta { min-width:0; }
+    .draft-item-meta strong { display:block; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .draft-item-meta small { color:var(--muted); font-size:11px; }
+    .draft-item-actions { display:flex; gap:6px; flex-shrink:0; }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">◔</div>
+      <div>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3</span></h1>
+        <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
+      </div>
+    </div>
+    <div class="presets-bar">
+      <span>Пресеты:</span>
+      <button class="btn btn-sm" onclick="loadPreset('duma9')">Госдума IX (450)</button>
+      <button class="btn btn-sm" onclick="loadPreset('eu')">Европарламент (720)</button>
+      <button class="btn btn-sm" onclick="loadPreset('us')">Сенат США (100)</button>
+      <button class="btn btn-sm" onclick="loadPreset('local')">Местный совет</button>
+      <button class="btn btn-sm btn-primary" onclick="saveNamedDraft()">💾 В черновик</button>
+      <button class="btn btn-sm" onclick="openDraftsModal()">📂 Черновики</button>
+      <button class="btn btn-sm" onclick="exportJson()">Сохранить JSON</button>
+      <button class="btn btn-sm" onclick="triggerJsonImport()">Загрузить JSON</button>
+      <button class="btn btn-sm btn-danger" onclick="resetDraft()">Сбросить черновик</button>
+      <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: PREVIEW & EXPORT -->
+  <div>
+    <div class="card">
+      <div class="stage-toolbar">
+        <div class="card-title" style="margin:0">
+          Предпросмотр схемы
+          <small id="totalSeatsBadge">450 мест</small>
+        </div>
+        <div class="bg-switcher" id="bgSwitcher">
+          <button data-bg="transparent" class="active">Прозрачный</button>
+          <button data-bg="white">Белый</button>
+          <button data-bg="dark">Тёмный</button>
+        </div>
+      </div>
+
+      <div class="preview-wrap bg-transparent" id="previewWrap"></div>
+
+      <!-- Selection / Coalition summary -->
+      <div class="selection-bar" id="selectionBar">
+        <div>
+          <span>Выделенная коалиция: </span>
+          <strong id="selCount">0</strong>
+          <span> / <span id="totalCount">450</span> (<span id="selPct">0%</span>)</span>
+        </div>
+        <div id="majorityStatus" class="badge">Большинство: 226 (50%+1)</div>
+        <button class="btn btn-sm" id="clearSelectionBtn" onclick="clearHighlight()" style="display:none">Сбросить выделение</button>
+      </div>
+
+      <!-- Download bar: current settings -->
+      <div class="download-bar">
+        <button class="btn btn-primary" onclick="downloadPng(true)">⬇ PNG (прозрачный)</button>
+        <button class="btn btn-blue" onclick="downloadPng(false)">⬇ PNG (с фоном)</button>
+        <button class="btn" onclick="downloadSvg(true)">⬇ SVG (прозрачный)</button>
+        <button class="btn" onclick="downloadSvg(false)">⬇ SVG (с фоном)</button>
+      </div>
+
+      <!-- Quick export -->
+      <div class="download-bar" style="margin-top:8px;">
+        <span style="font-size:11px; color:var(--muted); align-self:center; text-transform:uppercase; letter-spacing:.04em;">Быстрый экспорт:</span>
+        <button class="btn" onclick="quickExport('png','circles')">Только кружки · PNG</button>
+        <button class="btn" onclick="quickExport('svg','circles')">Только кружки · SVG</button>
+        <button class="btn" onclick="quickExport('png','legend')">С легендой · PNG</button>
+        <button class="btn" onclick="quickExport('svg','legend')">С легендой · SVG</button>
+      </div>
+
+      <div class="helper-text">
+        Совет: для Википедии/презентаций используйте быстрый экспорт «Только кружки» (прозрачный фон, без легенды) или «С легендой» (с расшифровкой партий внизу). В «Местном совете» количество мест не задано — впишите его самостоятельно. Галочка «Выделение партии в экспорте» позволяет скачать схему с подсветкой выбранной партии (по умолчанию выключена — скачиваются все кружки яркими).
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: EDITOR -->
+  <div>
+    <!-- Parliament settings -->
+    <div class="card">
+      <div class="card-title">
+        Параметры парламента
+        <small>Универсально под любой уровень</small>
+      </div>
+
+      <div class="form-row">
+        <label class="field">
+          Заголовок (поддерживает перенос строки)
+          <textarea id="inputTitle" rows="3"></textarea>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          Всего мандатов в парламенте
+          <input type="number" id="inputTotalSeats" min="1" max="5000" step="1" value="450" />
+        </label>
+        <div class="helper-text" style="align-self:end">Это фиксированный предел: сумма мест всех партий и округов не может его превысить.</div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="card-title">Избирательная система <small>для распределения типов мандатов</small></div>
+      <div class="grid-2">
+        <label class="field">Способ распределения мест
+          <select id="allocationBasis"><option value="mandates">По заданным мандатам</option><option value="votes">По голосам избирателей</option></select>
+        </label>
+        <label class="field">Тип системы
+          <select id="electionSystem">
+            <option value="mixed" selected>Смешанная</option>
+            <option value="majoritarian">Мажоритарная</option>
+            <option value="proportional">Пропорциональная</option>
+          </select>
+        </label>
+        <label class="field" id="splitModeField">Деление на одномандатников и списочников
+          <select id="splitMode">
+            <option value="auto">Автоматическое</option>
+            <option value="manual" selected>Ручное</option>
+          </select>
+        </label>
+        <label class="field" id="singleMemberPercentField">Одномандатники, %
+          <input type="number" id="singleMemberPercent" min="0" max="100" step="1" value="50" />
+        </label>
+        <label class="field" id="electoralThresholdField">Избирательный порог, %
+          <input type="number" id="electoralThreshold" min="0" max="100" step="0.1" value="5" />
+        </label>
+      </div>
+      <div class="helper-text" id="electionSystemHint">По умолчанию половина мест избирается по одномандатным округам, половина — по партийным спискам. Доли голосов для проверки порога указываются отдельно в раскрывающемся блоке под списком партий.</div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkShowTitle" checked /> Показать заголовок</label>
+        <label><input type="checkbox" id="chkShowLegend" checked /> Показать легенду (расшифровка)</label>
+        <label><input type="checkbox" id="chkShowNumber" checked /> Показать число в центре</label>
+        <label><input type="checkbox" id="chkLegendSort" checked /> Сортировать легенду по местам</label>
+        <label><input type="checkbox" id="chkExportHighlight" /> Выделение партии в экспорте</label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="grid-2">
+        <label class="field">
+          Размер кружков
+          <select id="selectDotDensity">
+            <option value="0.86">Компактные</option>
+            <option value="1" selected>Стандартные</option>
+            <option value="1.12">Крупные</option>
+          </select>
+        </label>
+        <label class="field">
+          Цвет числа в центре
+          <select id="selectCenterColor">
+            <option value="auto" selected>Авто (чёрный на светлом / белый на тёмном)</option>
+            <option value="#000000">Чёрный</option>
+            <option value="#ffffff">Белый</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <!-- Parties editor -->
+    <div class="card">
+      <div class="parties-header">
+        <div class="card-title" style="margin:0">
+          Партии
+          <small id="partiesCountLabel">7 субъектов</small>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="sortPartiesBySeats()">По местам</button>
+          <button class="btn btn-sm" onclick="clearAllSeats()">Очистить места</button>
+          <button class="btn btn-sm btn-primary" onclick="addPartyFromCatalog()">+ Добавить партию</button>
+        </div>
+      </div>
+      <div class="helper-text">
+        Порядок строк слева направо задаёт порядок размещения в зале. Независимые депутаты настраиваются отдельно ниже. Пустое поле мест означает, что партия ещё не распределена. Типы мандатов и проход по избирательному порогу рассчитываются автоматически.
+      </div>
+      <p class="muted-note">Каталог содержит распространённые партии России и других стран; любую другую партию можно вписать вручную.</p>
+      <div class="party-add-tools" style="display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:8px;margin:10px 0;">
+        <select id="partyCatalog" aria-label="Каталог партий">
+          <optgroup label="Российская Федерация">
+            <option value="Единая Россия|#1F4E9E">Единая Россия</option>
+            <option value="КПРФ|#C81010">КПРФ</option>
+            <option value="ЛДПР|#3691CE">ЛДПР</option>
+            <option value="Справедливая Россия|#F2A900">Справедливая Россия</option>
+            <option value="Яблоко|#16A34A">Яблоко</option>
+            <option value="Демократическая партия России|#2563EB">Демократическая партия России</option>
+            <option value="Российская экологическая партия Зелёные|#15803D">Российская экологическая партия «Зелёные»</option>
+            <option value="Коммунисты России|#B91C1C">Коммунисты России</option>
+            <option value="Партия пенсионеров|#7C3AED">Партия пенсионеров</option>
+            <option value="Гражданская платформа|#64748B">Гражданская платформа</option>
+            <option value="Родина|#E31818">Родина</option>
+            <option value="Казачья партия Российской Федерации|#92400E">Казачья партия Российской Федерации</option>
+            <option value="Партия Возрождения России|#0F766E">Партия Возрождения России</option>
+            <option value="Партия прямой демократии|#475569">Партия прямой демократии</option>
+            <option value="Новые люди|#3BA9A8">Новые люди</option>
+          </optgroup>
+          <optgroup label="Российская Федерация — незарегистрированные партии и движения">
+            <option value="Рассвет|#D6C3A5">Рассвет</option>
+            <option value="Общество.Будущее|#334155">Общество.Будущее</option>
+            <option value="Гражданская инициатива|#4D6FB9">Гражданская инициатива</option>
+            <option value="РКП(и)|#991B1B">РКП(и)</option>
+            <option value="Другая Россия Э. В. Лимонова|#B3112C">Другая Россия Э. В. Лимонова</option>
+            <option value="Либертарианская партия России|#FACC15">Либертарианская партия России</option>
+            <option value="Пиратская партия России|#334155">Пиратская партия России</option>
+          </optgroup>
+          <optgroup label="Другие страны — США"><option value="Демократическая партия (США)|#2563EB">Демократическая партия</option><option value="Республиканская партия (США)|#DC2626">Республиканская партия</option><option value="Либертарианская партия (США)|#D6A500">Либертарианская партия</option><option value="Партия зелёных (США)|#16A34A">Партия зелёных</option></optgroup>
+          <optgroup label="Другие страны — Великобритания"><option value="Лейбористская партия|#DC2626">Лейбористская партия</option><option value="Консервативная партия|#1D4ED8">Консервативная партия</option><option value="Либеральные демократы|#F59E0B">Либеральные демократы</option><option value="Партия зелёных Англии и Уэльса|#16A34A">Партия зелёных</option><option value="Reform UK|#0EA5E9">Reform UK</option><option value="Шотландская национальная партия|#FACC15">Шотландская национальная партия</option></optgroup>
+          <optgroup label="Другие страны — Германия"><option value="Христианско-демократический союз|#1D4ED8">ХДС</option><option value="Социал-демократическая партия Германии|#DC2626">СДПГ</option><option value="Союз 90/Зелёные|#16A34A">Зелёные</option><option value="Свободная демократическая партия|#F59E0B">СвДП</option><option value="Альтернатива для Германии|#0EA5E9">АдГ</option><option value="Левые|#9333EA">Левые</option></optgroup>
+          <optgroup label="Другие страны — Франция"><option value="Возрождение|#2563EB">Возрождение</option><option value="Национальное объединение|#1D4ED8">Национальное объединение</option><option value="Социалистическая партия (Франция)|#DC2626">Социалистическая партия</option><option value="Республиканцы (Франция)|#1E40AF">Республиканцы</option><option value="Непокорённая Франция|#B91C1C">Непокорённая Франция</option><option value="Экологисты (Франция)|#16A34A">Экологисты</option></optgroup>
+          <optgroup label="Другие страны — прочие"><option value="Демократическая партия (Италия)|#2563EB">Демократическая партия (Италия)</option><option value="Братья Италии|#1F2937">Братья Италии</option><option value="Лига (Италия)|#0EA5E9">Лига</option><option value="Испанская социалистическая рабочая партия|#DC2626">ИСРП</option><option value="Народная партия (Испания)|#1D4ED8">Народная партия (Испания)</option><option value="Либерально-демократическая партия Японии|#DC2626">ЛДП Японии</option><option value="Конституционно-демократическая партия Японии|#2563EB">КДП Японии</option><option value="Индийский национальный конгресс|#16A34A">Индийский национальный конгресс</option><option value="Бхаратия джаната парти|#F97316">Бхаратия джаната парти</option><option value="Лейбористская партия Австралии|#DC2626">Лейбористская партия Австралии</option><option value="Либеральная партия Австралии|#1D4ED8">Либеральная партия Австралии</option><option value="Африканский национальный конгресс|#16A34A">Африканский национальный конгресс</option></optgroup>
+        </select>
+        <button class="btn btn-sm" onclick="addPartyFromCatalog()">Добавить из списка</button>
+        <input id="customPartyName" type="text" placeholder="Или введите собственное название партии" style="grid-column:1;min-width:0" />
+        <button class="btn btn-sm" onclick="addCustomParty()">Создать свою</button>
+      </div>
+      <div id="partiesEditor"></div>
+      <div class="divider"></div>
+      <div class="card-title" style="margin-top:10px">Независимые депутаты <small>Отдельно от партий</small></div>
+      <p class="muted-note">Укажи число независимых депутатов, их условную группу и место в порядке зала. Можно добавить несколько групп.</p>
+      <div id="independentEditor"></div>
+      <button class="btn btn-sm" style="margin:8px 0" onclick="addIndependentGroup()">+ Добавить группу независимых</button>
+      <p class="helper-text" id="districtWinsHint" style="display:none">В режиме «По голосам» укажи число выигранных округов для каждой партии. В смешанной системе остальные места распределяются по голосам, в мажоритарной — учитываются только выигранные округа.</p>
+      <details class="vote-threshold-details">
+        <summary>Результаты голосования избирателей</summary>
+        <p class="muted-note">от пришедших избирателей</p>
+        <p class="muted-note">Распредели все 100% голосов между партиями. Проценты используются для списочных мандатов; ниже будет показан остаток.</p>
+        <div id="voteSharesEditor"></div>
+        <div class="vote-share-row" style="font-weight:700"><span>Осталось распределить</span><strong id="voteSharesRemaining">100%</strong></div>
+      </details>
+      <div class="divider"></div>
+      <button class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="formParliament()">✓ Сформировать парламент</button>
+      <div class="helper-text">После формирования откроется отдельный режим с коалициями, карточками партий и фильтрами по типу мандата.</div>
+    </div>
+  </div>
+</main>
+
+<section class="view-screen" id="parliamentView">
+  <div class="view-toolbar">
+    <div><div class="card-title" style="margin:0">Сформированный парламент</div><div class="muted-note" id="viewSubtitle"></div></div>
+    <button class="btn" onclick="returnToEditor()">← Вернуться к редактору</button>
+  </div>
+  <div class="view-grid">
+    <div>
+      <div class="card">
+        <div class="view-filters">
+          <label class="field">Показать
+            <select id="viewFilter">
+              <option value="all">Всех депутатов</option>
+              <option value="single">Только одномандатников</option>
+              <option value="list">Только списочников</option>
+            </select>
+          </label>
+          <label class="field">Партия
+            <select id="viewPartyFilter"><option value="all">Все партии</option></select>
+          </label>
+          <label class="field">Коалиция
+            <select id="viewCoalitionFilter"><option value="all">Все коалиции</option></select>
+          </label>
+          <label class="field">Цветовая схема
+            <select id="viewColorScheme"><option value="party">По партиям</option><option value="coalition">По коалициям</option></select>
+            <small class="helper-text">В коалиционном режиме цвет каждой коалиции — смешанный цвет партий, входящих в неё.</small>
+          </label>
+        </div>
+        <div class="divider"></div>
+        <div class="stat-grid" id="viewStats"></div>
+        <div class="preview-wrap bg-transparent" id="viewPreview"></div>
+        <div class="download-bar">
+          <button class="btn btn-primary" onclick="downloadViewPng(true)">⬇ PNG (прозрачный)</button>
+          <button class="btn btn-blue" onclick="downloadViewPng(false)">⬇ PNG (с фоном)</button>
+          <button class="btn" onclick="downloadViewSvg(true)">⬇ SVG (прозрачный)</button>
+          <button class="btn" onclick="downloadViewSvg(false)">⬇ SVG (с фоном)</button>
+        </div>
+        <div class="download-bar" style="margin-top:8px">
+          <span class="muted-note" style="align-self:center">Быстрый экспорт:</span>
+          <button class="btn" onclick="downloadViewQuick('png','circles')">Только кружки · PNG</button>
+          <button class="btn" onclick="downloadViewQuick('svg','circles')">Только кружки · SVG</button>
+          <button class="btn" onclick="downloadViewQuick('png','legend')">С легендой · PNG</button>
+          <button class="btn" onclick="downloadViewQuick('svg','legend')">С легендой · SVG</button>
+        </div>
+        <p class="helper-text">Экспорт учитывает текущие фильтры, подсветку и состав сформированного парламента. Быстрые варианты сохраняются на прозрачном фоне.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Коалиции <small>сумма мест и большинство</small></div>
+        <div class="coalition-editor">
+          <label class="field">Название коалиции<input id="coalitionName" type="text" placeholder="Например: Правящая коалиция" /></label>
+          <label class="field">Статус коалиции
+            <select id="coalitionRole"><option value="government">Правящая коалиция</option><option value="opposition">Оппозиционная коалиция</option></select>
+          </label>
+          <div class="helper-text">Отметьте партии и укажите, сколько независимых депутатов присоединяется:</div>
+          <div id="coalitionPartyChecks"></div>
+          <label class="field">Независимые депутаты в коалиции<input id="coalitionIndependentCount" type="number" min="0" step="1" value="0" /></label>
+          <div class="helper-text" id="independentPoolHint"></div>
+          <div id="coalitionLivePreview" class="coalition-live-preview" aria-live="polite"></div>
+          <div class="row" style="display:flex;gap:8px"><button class="btn btn-primary" id="saveCoalitionButton" style="flex:1;justify-content:center;font-size:15px;padding:12px" onclick="addCoalition()">+ Создать коалицию</button><button class="btn" id="cancelCoalitionEdit" style="display:none" onclick="cancelCoalitionEdit()">Отмена</button></div>
+        </div>
+        <div id="coalitionList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Подробная информация о партиях</div>
+        <div id="partyDetails"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="tooltip"></div>
+<div class="drafts-modal-backdrop" id="draftsModal" onclick="if(event.target===this)closeDraftsModal()">
+  <div class="drafts-modal">
+    <div class="card-title" style="margin:0">
+      <span>Сохранённые черновики</span>
+      <button class="btn btn-sm" onclick="closeDraftsModal()">✕</button>
+    </div>
+    <p class="muted-note" style="margin:6px 0 0">Черновики хранятся локально в вашем браузере и не пропадают после закрытия вкладки.</p>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input type="text" id="newDraftName" placeholder="Название нового черновика" />
+      <button class="btn btn-primary btn-sm" onclick="saveNamedDraftFromModal()">Сохранить</button>
+    </div>
+    <div class="drafts-list" id="draftsList"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // PRESETS
+  // =========================================================================
+  const PRESETS = {
+    duma9: {
+      title: "Государственная дума\nФедерального собрания\nРоссийской Федерации IX созыва",
+      centerLabel: "Фракционные (445)",
+      showTitle: true,
+      showLegend: true,
+      showNumber: true,
+      legendSort: true,
+      dotDensity: 1,
+      centerColor: "auto",
+      bg: "transparent",
+      splitMode: "manual",
+    manualSplitTab: "list",
+      parties: [
+        { name: "КПРФ", seats: 37, singleSeats: 5, listSeats: 32, voteShare: 13.85, districtWins: 5, color: "#C81010", group: "Фракционные" },
+        { name: "Справедливая Россия", seats: 17, singleSeats: 4, listSeats: 13, voteShare: 5.34, districtWins: 4, color: "#F2A900", group: "Фракционные" },
+        { name: "Независимые", seats: 4, singleSeats: 4, listSeats: 0, voteShare: "", districtWins: 4, color: "#A3ABB4", group: "Внефракционные" },
+        { name: "Новые люди", seats: 19, singleSeats: 0, listSeats: 19, voteShare: 7.98, districtWins: 0, color: "#3BA9A8", group: "Фракционные" },
+        { name: "Единая Россия", seats: 349, singleSeats: 209, listSeats: 140, voteShare: 58.21, districtWins: 209, color: "#1F4E9E", group: "Фракционные" },
+        { name: "Родина", seats: 1, singleSeats: 1, listSeats: 0, voteShare: 0.71, districtWins: 1, color: "#E31818", group: "Внефракционные" },
+        { name: "ЛДПР", seats: 23, singleSeats: 2, listSeats: 21, voteShare: 9.05, districtWins: 2, color: "#3691CE", group: "Фракционные" },
+        { name: "Партия пенсионеров", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.97, districtWins: 0, color: "#F3A9A9", group: "", voteOnly: true },
+        { name: "Зелёные", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.15, districtWins: 0, color: "#15803D", group: "", voteOnly: true },
+        { name: "Коммунисты России", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.84, districtWins: 0, color: "#EF4444", group: "", voteOnly: true },
+        { name: "Партия прямой демократии", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.35, districtWins: 0, color: "#1E3A8A", group: "", voteOnly: true }
+      ]
+    },
+    eu: {
+      title: "Европейский парламент\nX созыв (2024–2029)",
+      centerLabel: "720 депутатов",
+      showTitle: true,
+      showLegend: true,
+      showNumber: true,
+      legendSort: true,
+      dotDensity: 1,
+      centerColor: "auto",
+      bg: "transparent",
+      parties: [
+        { name: "The Left (GUE/NGL)", seats: 46, color: "#B91C1C", group: "Фракции" },
+        { name: "Greens/EFA", seats: 53, color: "#16A34A", group: "Фракции" },
+        { name: "S&D", seats: 136, color: "#DC2626", group: "Фракции" },
+        { name: "Renew Europe", seats: 77, color: "#F59E0B", group: "Фракции" },
+        { name: "EPP", seats: 188, color: "#1D4ED8", group: "Фракции" },
+        { name: "ECR", seats: 78, color: "#0284C7", group: "Фракции" },
+        { name: "PfE", seats: 84, color: "#475569", group: "Фракции" },
+        { name: "ESN", seats: 25, color: "#7C3AED", group: "Фракции" },
+        { name: "Независимые", seats: 33, color: "#9CA3AF", group: "Внефракционные" }
+      ]
+    },
+    us: {
+      title: "Сенат США\n119-й созыв",
+      centerLabel: "100 сенаторов",
+      showTitle: true,
+      showLegend: true,
+      showNumber: true,
+      legendSort: true,
+      dotDensity: 1.05,
+      centerColor: "auto",
+      bg: "transparent",
+      parties: [
+        { name: "Демократическая партия", seats: 45, color: "#1E40AF", group: "Фракции" },
+        { name: "Независимые (кокус дем.)", seats: 2, color: "#64748B", group: "Внефракционные" },
+        { name: "Республиканская партия", seats: 53, color: "#DC2626", group: "Фракции" }
+      ]
+    },
+    local: {
+      title: "Городская Дума\nмуниципального образования",
+      centerLabel: "",
+      showTitle: true,
+      showLegend: true,
+      showNumber: true,
+      legendSort: true,
+      dotDensity: 1,
+      centerColor: "auto",
+      bg: "transparent",
+      parties: [
+        { name: "КПРФ", seats: "", color: "#C81010", group: "Фракционные" },
+        { name: "Справедливая Россия", seats: "", color: "#F2A900", group: "Фракционные" },
+        { name: "Яблоко", seats: "", color: "#16A34A", group: "Фракционные" },
+        { name: "Новые люди", seats: "", color: "#3BA9A8", group: "Фракционные" },
+        { name: "Единая Россия", seats: "", color: "#1F4E9E", group: "Фракционные" },
+        { name: "Родина", seats: "", color: "#E31818", group: "" },
+        { name: "ЛДПР", seats: "", color: "#3691CE", group: "Фракционные" }
+      ]
+    }
+  };
+
+  // =========================================================================
+  // STATE
+  // =========================================================================
+  let state = {
+    title: PRESETS.duma9.title,
+    centerLabel: PRESETS.duma9.centerLabel,
+    showTitle: true,
+    showLegend: true,
+    showNumber: true,
+    legendSort: true,
+    exportHighlight: false,
+    dotDensity: 1,
+    centerColor: "auto",
+    bg: "transparent",
+    parties: [],
+    independentGroups: [],
+    highlightedPartyIndex: null,
+    hoveredPartyIndex: null,
+    allocationBasis: "mandates",
+    totalSeatsLimit: 450,
+    electionSystem: "mixed",
+    splitMode: "manual",
+    singleMemberPercent: 50,
+    electoralThreshold: 5,
+    viewFilter: "all",
+    viewPartyFilter: "all",
+    viewCoalitionFilter: "all",
+    colorScheme: "party",
+    coalitions: []
+  };
+
+  let editingCoalitionId = null;
+  let currentSeats = [];
+  let currentLayout = null;
+  let previewRaf = null;
+
+  // =========================================================================
+  // HELPERS
+  // =========================================================================
+  function escapeXml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeHtml(str) {
+    return escapeXml(str);
+  }
+
+  function normalizeColor(c) {
+    if (typeof c !== "string") return "#64748b";
+    c = c.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(c)) return c.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(c)) {
+      return ("#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]).toLowerCase();
+    }
+    return "#64748b";
+  }
+
+  function normalizeSeatsValue(v) {
+    if (v === "" || v === null || v === undefined) return "";
+    const n = Number(v);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.floor(n);
+  }
+
+  function seatCount(p) {
+    if (!p) return 0;
+    const v = p.seats;
+    if (v === "" || v === null || v === undefined) return 0;
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  }
+
+  function isIndependentParty(p) { return p?.type === "independent" || p?.isIndependent === true; }
+
+  function partyPassedThreshold(p) {
+    const vote = p && p.voteShare !== "" && p.voteShare !== null && p.voteShare !== undefined ? Number(p.voteShare) : null;
+    return vote === null || !Number.isFinite(vote) || vote >= Number(state.electoralThreshold || 0);
+  }
+  function partyThresholdStatus(p) {
+    if (p.voteShare === "" || p.voteShare === null || p.voteShare === undefined) return "порог не проверялся";
+    return partyPassedThreshold(p) ? "порог пройден" : "ниже порога";
+  }
+
+  function effectiveSeatCount(p) {
+    if (state.allocationBasis === "votes") {
+      const a=getMandateAllocation(); const found=a.parties.find(x=>x.id===p.id); return found ? found.seats : 0;
+    }
+    if (state.electionSystem === "proportional" && isIndependentParty(p)) return 0;
+    if (state.electionSystem === "proportional" && !partyPassedThreshold(p)) return 0;
+    return seatCount(p);
+  }
+
+  function getTotalSeats() {
+    return Math.max(0, Math.floor(Number(state.totalSeatsLimit) || 0));
+  }
+
+  function getAllocatedSeats() {
+    if (state.allocationBasis === "votes") return getMandateAllocation().total;
+    return state.parties.reduce((sum, p) => sum + seatCount(p), 0);
+  }
+
+  function remainingSeatCapacity(exceptIndex = -1) {
+    const used = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : seatCount(p)), 0);
+    return Math.max(0, getTotalSeats() - used);
+  }
+
+
+  function cloneParties(arr) {
+    return arr.map((p, i) => ({ ...p, id: p.id || `party-${Date.now()}-${i}-${Math.random().toString(36).slice(2,7)}` }));
+  }
+
+  function schedulePreviewRender() {
+    if (previewRaf) return;
+    previewRaf = requestAnimationFrame(() => {
+      previewRaf = null;
+      renderPreview();
+    });
+  }
+
+  function loadPreset(key) {
+    const p = PRESETS[key];
+    if (!p) return;
+
+    state.title = p.title;
+    state.centerLabel = p.centerLabel;
+    state.showTitle = p.showTitle;
+    state.showLegend = p.showLegend;
+    state.showNumber = p.showNumber;
+    state.legendSort = p.legendSort;
+    state.exportHighlight = false;
+    state.dotDensity = p.dotDensity;
+    state.centerColor = p.centerColor;
+    state.bg = p.bg || "transparent";
+    state.splitMode = p.splitMode || "auto";
+
+    // Полностью сбрасываем старые независимые группы и партии из черновика
+    state.parties = [];
+    state.independentGroups = [];
+
+    const presetParties = (p.parties || []).filter(x => !/независим/i.test(x.name || ""));
+    const presetIndependents = (p.parties || []).filter(x => /независим/i.test(x.name || ""));
+
+    const clonedParties = cloneParties(
+      presetParties.map(x => ({ ...x, group: key === "duma9" ? (x.group || "Фракционные") : (x.group || "") }))
+    );
+
+    const anchorParty = key === "duma9" ? clonedParties.find(x => x.name === "Справедливая Россия") : null;
+
+    state.independentGroups = cloneParties(
+      presetIndependents.map(x => ({
+        ...x,
+        type: "independent",
+        name: x.name || "Независимые",
+        group: x.group || "Внефракционные",
+        afterPartyId: anchorParty?.id || ""
+      }))
+    );
+
+    state.parties = [...clonedParties];
+    if (anchorParty && state.independentGroups.length) {
+      const anchorIndex = state.parties.findIndex(x => x.id === anchorParty.id);
+      state.parties.splice(anchorIndex + 1, 0, ...state.independentGroups);
+    } else if (state.independentGroups.length) {
+      // Сохраняем исходную позицию независимых из пресета вместо принудительного пуша в конец
+      const origIndIdx = (p.parties || []).findIndex(x => /независим/i.test(x.name || ""));
+      const insertAt = origIndIdx >= 0 ? Math.min(origIndIdx, state.parties.length) : state.parties.length;
+      state.parties.splice(insertAt, 0, ...state.independentGroups);
+    }
+
+    state.totalSeatsLimit = key === "local" ? 0 : (state.parties.reduce((sum, party) => sum + seatCount(party), 0) || 450);
+    state.coalitions = [];
+    state.viewFilter = "all";
+    state.viewPartyFilter = "all";
+    state.viewCoalitionFilter = "all";
+    state.highlightedPartyIndex = null;
+    state.hoveredPartyIndex = null;
+
+    syncInputsFromState();
+    renderAll();
+    showToast("Загружен пресет");
+  }
+
+  function updateElectionControls() {
+    const splitField=document.getElementById("splitModeField");
+    if(splitField) splitField.style.display=((state.electionSystem||"mixed")==="mixed" && state.allocationBasis==="mandates") ? "" : "none";
+    const splitSel=document.getElementById("splitMode");
+    if(splitSel) splitSel.value=state.splitMode||"auto";
+    const field=document.getElementById("singleMemberPercentField");
+    if(field) field.style.display=((state.electionSystem||"mixed")==="mixed" && (state.allocationBasis==="votes" || state.splitMode!=="manual")) ? "" : "none";
+    const threshold=document.getElementById("electoralThresholdField"); if(threshold) threshold.style.display=state.electionSystem==="majoritarian"?"none":"";
+    const districtHint=document.getElementById("districtWinsHint"); if(districtHint) districtHint.style.display=state.allocationBasis==="votes" && state.electionSystem!=="proportional"?"block":"none";
+    const basis=document.getElementById("allocationBasis");
+    const votesOption=basis?.querySelector('option[value="votes"]');
+    if(votesOption) votesOption.disabled=state.electionSystem==="majoritarian";
+    if(state.electionSystem==="majoritarian" && state.allocationBasis==="votes") state.allocationBasis="mandates";
+    if(basis) basis.value=state.allocationBasis;
+    const voteDetails=document.querySelector(".vote-threshold-details");
+    if(voteDetails) voteDetails.style.display=state.allocationBasis==="votes"?"block":"none";
+    const totalInput=document.getElementById("inputTotalSeats"); if(totalInput && document.activeElement!==totalInput) totalInput.value=state.totalSeatsLimit>0?state.totalSeatsLimit:"";
+  }
+
+  function syncInputsFromState() {
+    document.getElementById("inputTitle").value = state.title;
+    const totalInput = document.getElementById("inputTotalSeats"); if (totalInput) totalInput.value = state.totalSeatsLimit>0?state.totalSeatsLimit:"";
+    document.getElementById("chkShowTitle").checked = state.showTitle;
+    document.getElementById("chkShowLegend").checked = state.showLegend;
+    document.getElementById("chkShowNumber").checked = state.showNumber;
+    document.getElementById("chkLegendSort").checked = state.legendSort;
+    document.getElementById("chkExportHighlight").checked = !!state.exportHighlight;
+    document.getElementById("selectDotDensity").value = String(state.dotDensity);
+    document.getElementById("selectCenterColor").value = state.centerColor;
+    const basis=document.getElementById("allocationBasis"); if(basis) basis.value=state.allocationBasis||"mandates";
+    const sys = document.getElementById("electionSystem");
+    const pct = document.getElementById("singleMemberPercent");
+    if (sys) sys.value = state.electionSystem || "mixed";
+    if (pct) pct.value = state.singleMemberPercent ?? 50;
+    updateElectionControls();
+    const threshold=document.getElementById("electoralThreshold");
+    if(threshold) threshold.value=state.electoralThreshold ?? 5;
+    updateElectionHint();
+
+
+    document.querySelectorAll("#bgSwitcher button").forEach(b => {
+      b.classList.toggle("active", b.dataset.bg === state.bg);
+    });
+  }
+
+  // =========================================================================
+  // HEMICYCLE GEOMETRY (universal for any N)
+  // =========================================================================
+  function computeHemicycle(totalSeats, dotDensity = 1) {
+    const cx = 480;
+    const cy = 460;
+    const R_max = 430;
+    const R_min = 0.42 * R_max;
+
+    if (totalSeats <= 0) {
+      return { seats: [], dotR: 6, cx, cy, R_max, R_min, rows: 0 };
+    }
+    if (totalSeats === 1) {
+      return {
+        seats: [{ x: cx, y: cy - R_max * 0.65, angle: Math.PI / 2, row: 0 }],
+        dotR: Math.min(22, 14 * dotDensity),
+        cx, cy, R_max, R_min, rows: 1
+      };
+    }
+
+    const rows = Math.max(2, Math.round(0.5 + Math.sqrt(0.25 + totalSeats * 0.26)));
+    const radii = [];
+    for (let i = 0; i < rows; i++) {
+      radii.push(R_min + (i / (rows - 1)) * (R_max - R_min));
+    }
+
+    const sumR = radii.reduce((a, b) => a + b, 0);
+    const rawCounts = radii.map(r => (totalSeats * r) / sumR);
+    const counts = rawCounts.map(v => Math.max(1, Math.floor(v)));
+    let currentSum = counts.reduce((a, b) => a + b, 0);
+
+    if (currentSum < totalSeats) {
+      const fractions = rawCounts.map((v, i) => ({ i, frac: v - Math.floor(v) }));
+      fractions.sort((a, b) => b.frac - a.frac);
+      let idx = 0;
+      while (currentSum < totalSeats) {
+        counts[fractions[idx % rows].i]++;
+        currentSum++;
+        idx++;
+      }
+    } else if (currentSum > totalSeats) {
+      const fractions = rawCounts.map((v, i) => ({ i, frac: v - Math.floor(v) }));
+      fractions.sort((a, b) => b.frac - a.frac);
+      let idx = 0;
+      while (currentSum > totalSeats) {
+        const rowIdx = fractions[idx % rows].i;
+        if (counts[rowIdx] > 1) {
+          counts[rowIdx]--;
+          currentSum--;
+        }
+        idx++;
+        if (idx > rows * 30) break;
+      }
+    }
+
+    // Минимальное расстояние между центрами по дуге
+    let minArcSpacing = Infinity;
+    for (let r = 0; r < rows; r++) {
+      if (counts[r] > 1) {
+        const arc = (Math.PI * radii[r]) / (counts[r] - 1);
+        minArcSpacing = Math.min(minArcSpacing, arc);
+      }
+    }
+    const dr = rows > 1 ? (R_max - R_min) / (rows - 1) : R_max;
+    if (!isFinite(minArcSpacing)) minArcSpacing = dr;
+    const rawDot = Math.min(dr * 0.42, minArcSpacing * 0.42);
+    const dotR = Math.max(3.2, Math.min(22, rawDot * dotDensity));
+
+    const slots = [];
+    for (let r = 0; r < rows; r++) {
+      const c = counts[r];
+      const radius = radii[r];
+      for (let k = 0; k < c; k++) {
+        const theta = c === 1 ? Math.PI / 2 : Math.PI - (k / (c - 1)) * Math.PI;
+        slots.push({
+          x: cx + radius * Math.cos(theta),
+          y: cy - radius * Math.sin(theta),
+          angle: theta,
+          row: r
+        });
+      }
+    }
+
+    slots.sort((a, b) => {
+      if (Math.abs(b.angle - a.angle) > 1e-4) return b.angle - a.angle;
+      return a.row - b.row;
+    });
+
+    return {
+      seats: slots.slice(0, totalSeats),
+      dotR,
+      cx, cy, R_max, R_min, rows
+    };
+  }
+
+  function getMandateAllocation() {
+    const system=state.electionSystem||"mixed";
+    if(state.allocationBasis === "votes") {
+      const target=Math.max(0,Math.floor(Number(state.totalSeatsLimit)||0));
+      const parties=state.parties.map((p,idx)=>({idx,id:p.id,seats:0,single:0,list:0}));
+      state.parties.forEach((p,i)=>{if(isIndependentParty(p)&&system!=="proportional"){const n=seatCount(p);parties[i].seats=n;parties[i].single=n;}});
+      const apportion=(indices,count)=>{
+        const eligible=indices.filter(i=>!isIndependentParty(state.parties[i]) && partyPassedThreshold(state.parties[i]));
+        const weights=eligible.map(i=>Math.max(0,Number(state.parties[i].voteShare)||0));
+        const sum=weights.reduce((a,b)=>a+b,0); if(!sum||count<=0) return;
+        const raw=weights.map(v=>v*count/sum), floors=raw.map(Math.floor);
+        floors.forEach((v,j)=>{parties[eligible[j]].seats+=v;});
+        let left=count-floors.reduce((a,b)=>a+b,0);
+        raw.map((v,j)=>({j,frac:v-floors[j]})).sort((a,b)=>b.frac-a.frac).slice(0,left).forEach(x=>parties[eligible[x.j]].seats++);
+      };
+      if(system==="majoritarian") {
+        let remaining=target-parties.reduce((n,p)=>n+p.seats,0);
+        state.parties.forEach((p,i)=>{if(isIndependentParty(p))return;const wins=Math.min(remaining,Math.max(0,Math.floor(Number(p.districtWins)||0)));parties[i].seats=wins;parties[i].single=wins;remaining-=wins;});
+      } else if(system==="proportional") {
+        apportion(state.parties.map((p,i)=>i),target);
+        parties.forEach(p=>p.list=p.seats);
+      } else {
+        const independentCount=Math.min(target,parties.reduce((n,p)=>n+(isIndependentParty(state.parties[p.idx])?p.seats:0),0));
+        const districtQuota=Math.min(target,Math.max(independentCount,Math.round(target*Math.max(0,Math.min(100,Number(state.singleMemberPercent??50)))/100)));
+        let districtLeft=districtQuota-independentCount;
+        state.parties.forEach((p,i)=>{if(isIndependentParty(p))return;const wins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),districtLeft); parties[i].single=wins; parties[i].seats=wins; districtLeft-=wins;});
+        const listQuota=target-districtQuota;
+        apportion(state.parties.map((p,i)=>i),listQuota);
+        parties.forEach(p=>{p.list=p.seats-(p.single||0);});
+      }
+      return {total:parties.reduce((n,p)=>n+p.seats,0),singleTotal:parties.reduce((n,p)=>n+p.single,0),listTotal:parties.reduce((n,p)=>n+p.list,0),parties};
+    }
+    const total=getTotalSeats(), percent=Math.max(0,Math.min(100,Number(state.singleMemberPercent??50)));
+    const parties=state.parties.map((p,idx)=>({idx,id:p.id,seats:effectiveSeatCount(p),single:0,list:0}));
+    if(!total) return {total,singleTotal:0,listTotal:0,parties};
+    if(system==="proportional"){parties.forEach(p=>p.list=p.seats);return {total,singleTotal:0,listTotal:total,parties};}
+    if(system==="majoritarian"){parties.forEach(p=>p.single=p.seats);return {total,singleTotal:total,listTotal:0,parties};}
+    if(state.splitMode==="manual"){
+      parties.forEach(p=>{
+        const party=state.parties[p.idx];
+        const s=Math.max(0,Math.floor(Number(party.singleSeats)||0));
+        const l=Math.max(0,Math.floor(Number(party.listSeats)||0));
+        if(isIndependentParty(party)){ p.single=p.seats; p.list=0; }
+        else { p.single=s; p.list=l; p.seats=s+l; }
+      });
+      return {total,singleTotal:parties.reduce((n,p)=>n+p.single,0),listTotal:parties.reduce((n,p)=>n+p.list,0),parties};
+    }
+    const independentSeats=parties.reduce((n,p)=>n+(isIndependentParty(state.parties[p.idx])?p.seats:0),0);
+    const belowThresholdSeats=parties.reduce((n,p)=>n+(!isIndependentParty(state.parties[p.idx])&&!partyPassedThreshold(state.parties[p.idx])?p.seats:0),0);
+    const requestedSingle=Math.round(total*percent/100);
+    const floors=parties.map(p=>{const party=state.parties[p.idx];if(isIndependentParty(party)||!partyPassedThreshold(party))return p.seats;return Math.min(p.seats,Math.max(0,Math.floor(Number(party.singleSeats)||0)));});
+    const singleTotal=Math.min(total,Math.max(requestedSingle,independentSeats,belowThresholdSeats,floors.reduce((a,b)=>a+b,0)));
+    let assigned=floors.reduce((a,b)=>a+b,0), remainingSingle=Math.max(0,singleTotal-assigned);
+    const eligible=parties.map((p,i)=>isIndependentParty(state.parties[p.idx])||!partyPassedThreshold(state.parties[p.idx])?0:Math.max(0,p.seats-floors[i]));
+    const cap=eligible.reduce((a,b)=>a+b,0), raw=parties.map((p,i)=>cap?eligible[i]*remainingSingle/cap:0), adds=raw.map((v,i)=>Math.min(eligible[i],Math.floor(v)));
+    adds.forEach((v,i)=>floors[i]+=v); assigned=floors.reduce((a,b)=>a+b,0);
+    const order=raw.map((v,i)=>({i,frac:v-Math.floor(v)})).filter(x=>eligible[x.i]>0).sort((a,b)=>b.frac-a.frac);let ptr=0;
+    while(assigned<singleTotal&&order.length&&ptr<order.length*3){const i=order[ptr++%order.length].i;if(floors[i]<parties[i].seats){floors[i]++;assigned++;}}
+    parties.forEach((p,i)=>{p.single=floors[i];p.list=p.seats-p.single;});
+    return {total,singleTotal,listTotal:total-singleTotal,parties};
+  }
+
+  function getSeatRecords() {
+    const allocation = getMandateAllocation();
+    const records=[];
+    allocation.parties.forEach(p=>{
+      const party=state.parties[p.idx];
+      for(let i=0;i<p.single;i++) records.push({partyIdx:p.idx, party, seatType:"single", seatIndexInParty:i+1});
+      for(let i=0;i<p.list;i++) records.push({partyIdx:p.idx, party, seatType:"list", seatIndexInParty:p.single+i+1});
+    });
+    // Схема всегда показывает весь установленный лимит мест; незаполненные остаются пустыми.
+    const limit=getTotalSeats();
+    const occupied=records.slice(0, limit || records.length);
+    while(limit > occupied.length) occupied.push({partyIdx:-1, party:null, seatType:"empty", seatIndexInParty:0, unoccupied:true});
+    return occupied;
+  }
+
+
+  function coalitionIndependentRange(targetCoalition) {
+    let cursor=0;
+    for (const c of state.coalitions) {
+      const requested=state.electionSystem==="proportional" ? 0 : Math.max(0,Math.floor(Number(c.independentSeats)||0));
+      const count=Math.min(requested,Math.max(0,getIndependentPool()-cursor));
+      if (c.id===targetCoalition.id) return {start:cursor, count};
+      cursor+=count;
+    }
+    return {start:cursor, count:0};
+  }
+
+  function getAvailableIndependentPool() {
+    const used=state.coalitions.reduce((n,c)=>n+allocatedIndependentCount(c),0);
+    return Math.max(0,getIndependentPool()-used);
+  }
+
+  function coalitionIncludesRecord(coalition, record) {
+    if (!isIndependentParty(record.party)) return coalition.partyIds.includes(record.party.id);
+    const range=coalitionIndependentRange(coalition);
+    const preceding=state.parties.slice(0,record.partyIdx).filter(isIndependentParty).reduce((n,p)=>n+effectiveSeatCount(p),0);
+    const ordinal=preceding+record.seatIndexInParty-1;
+    return state.electionSystem!=="proportional" && ordinal>=range.start && ordinal<range.start+range.count;
+  }
+
+  function allocatedIndependentCount(coalition) { return coalitionIndependentRange(coalition).count; }
+
+  function seatMatchesView(record) {
+    if (record.unoccupied) return true;
+    if (state.viewFilter === "single" && record.seatType !== "single") return false;
+    if (state.viewFilter === "list" && record.seatType !== "list") return false;
+    if (state.viewPartyFilter !== "all" && record.party.id !== state.viewPartyFilter) return false;
+    if (state.viewCoalitionFilter !== "all") {
+      const coalition = state.coalitions.find(c => c.id === state.viewCoalitionFilter);
+      if (!coalition || !coalitionIncludesRecord(coalition, record)) return false;
+    }
+    return true;
+  }
+
+  function assignSeatsToParties(layout, records=getSeatRecords()) {
+    return layout.seats.map((slot, idx) => {
+      const item = records[idx] || { partyIdx:-1, party:{name:"",color:"#64748b",group:"",seats:0}, seatType:"list", seatIndexInParty:0 };
+      return { ...slot, ...item, globalIndex:idx+1 };
+    });
+  }
+
+  // =========================================================================
+  // LEGEND DATA
+  // =========================================================================
+  function mixPartyColors(parties) {
+    const weighted=parties.filter(x=>x.weight>0).map(x=>({rgb:normalizeColor(x.color).match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),weight:x.weight}));
+    if(!weighted.length) return "#64748b";
+    const total=weighted.reduce((n,x)=>n+x.weight,0);
+    const rgb=[0,1,2].map(i=>Math.round(weighted.reduce((n,x)=>n+x.rgb[i]*x.weight,0)/total));
+    return "#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
+  }
+  function getCoalitionColor(coalition) {
+    const members=state.parties.filter(p=>coalition.partyIds.includes(p.id)).map(p=>({color:p.color,weight:effectiveSeatCount(p)}));
+    const range=coalitionIndependentRange(coalition);
+    if(range.count>0){
+      let offset=0;
+      state.parties.filter(isIndependentParty).forEach(p=>{
+        const count=effectiveSeatCount(p), start=Math.max(range.start,offset), end=Math.min(range.start+range.count,offset+count);
+        if(end>start) members.push({color:p.color,weight:end-start});
+        offset+=count;
+      });
+    }
+    return mixPartyColors(members);
+  }
+  function getCoalitionForRecord(record) {
+    return state.coalitions.find(c=>coalitionIncludesRecord(c,record)) || null;
+  }
+  function getSeatColor(record) {
+    if(record.unoccupied) return "#ffffff";
+    if(state.colorScheme==="coalition"){
+      const coalition=getCoalitionForRecord(record);
+      if(coalition) return getCoalitionColor(coalition);
+    }
+    return normalizeColor(record.party?.color);
+  }
+
+  function buildLegendData() {
+    const partyTotals = state.parties.map((p, idx) => ({
+      idx, name: p.name || "Без названия", seats: effectiveSeatCount(p),
+      color: normalizeColor(p.color), group: (p.group || "").trim()
+    })).filter(p => p.seats > 0);
+    let working = [...partyTotals];
+    if (state.legendSort) working.sort((a, b) => b.seats - a.seats);
+    const groupMap = new Map();
+    working.forEach(p => {
+      const gName = p.group || "Партии";
+      if (!groupMap.has(gName)) groupMap.set(gName, []);
+      groupMap.get(gName).push(p);
+    });
+    const partyGroups = [];
+    groupMap.forEach((items, name) => partyGroups.push({
+      name: name || "Партии", totalSeats: items.reduce((sum, x) => sum + x.seats, 0), items
+    }));
+
+    const totalSeats = getTotalSeats();
+    const majority = Math.floor(totalSeats / 2) + 1;
+    const coalitionItems = state.coalitions.map(c => {
+      const seats = coalitionSeats(c);
+      const role = c.role === "opposition" ? "opposition" : "government";
+      // A coalition cannot be labelled as governing unless it actually controls 50% + 1.
+      const status = role === "opposition" ? "Оппозиционная" : seats >= majority ? "Правящая" : "Нет большинства";
+      const members = state.parties.filter(p => c.partyIds.includes(p.id) && !isIndependentParty(p)).map(p => p.name);
+      const independentCount = allocatedIndependentCount(c);
+      if (independentCount > 0) members.push(`Независимые: ${independentCount}`);
+      return { name: c.name, seats, color: getCoalitionColor(c), status, detail: members.join(", ") };
+    });
+    return { partyGroups, coalitionItems };
+  }
+
+  // =========================================================================
+  // BUILD SVG (preview + export)
+  // =========================================================================
+  function buildSvgString(opts = {}) {
+    const exportMode = !!opts.exportMode;
+    const forceBg = opts.forceBg !== undefined ? opts.forceBg : state.bg;
+    const includeTitle = opts.includeTitle !== undefined ? opts.includeTitle : state.showTitle;
+    const includeLegend = opts.includeLegend !== undefined ? opts.includeLegend : state.showLegend;
+    const includeNumber = opts.includeNumber !== undefined ? opts.includeNumber : state.showNumber;
+    const applyHighlight = opts.applyHighlight !== undefined
+      ? opts.applyHighlight
+      : (exportMode ? state.exportHighlight : true);
+    const previewHint = !!opts.previewHint;
+    const pixelScale = opts.pixelScale || 1;
+
+    const visibleRecords = getSeatRecords();
+    const totalSeats = visibleRecords.length;
+    const layout = computeHemicycle(totalSeats, state.dotDensity);
+    const seats = assignSeatsToParties(layout, visibleRecords);
+    const dotR = layout.dotR;
+
+    const W = 960;
+    const cx = layout.cx;
+    const cy = layout.cy;
+
+    const titleLines = (state.title || "")
+      .split("\n")
+      .map(s => s.trim())
+      .filter(Boolean);
+    const maxTitleLen = titleLines.reduce((m, l) => Math.max(m, l.length), 1);
+    const titleFont = Math.max(12, Math.min(21, (W - 100) / (maxTitleLen * 0.58)));
+    const titleBannerH = includeTitle && titleLines.length ? (titleLines.length * 30 + 24) : 0;
+
+    const hemiTop = titleBannerH + (includeTitle && titleLines.length ? 8 : 10);
+    const hemiH = cy + 20;
+    const hemiBottom = hemiTop + hemiH;
+
+    const legendItems = buildLegendData();
+    const columnHeight = groups => groups.reduce((h, g) => h + 30 + g.items.length * 29 + 6, 18) + 10;
+    const partyLegendHeight = columnHeight(legendItems.partyGroups);
+    const coalitionLegendHeight = 18 + (legendItems.coalitionItems.length ? 30 + legendItems.coalitionItems.length * 43 : 0) + 10;
+    const legendHeight = includeLegend && (legendItems.partyGroups.length || legendItems.coalitionItems.length)
+      ? Math.max(partyLegendHeight, coalitionLegendHeight) : 0;
+    const totalH = hemiBottom + (legendHeight ? legendHeight + 20 : 20);
+
+    const isDarkBg = forceBg === "dark";
+    const bgFill = forceBg === "white" ? "#ffffff" : forceBg === "dark" ? "#111827" : "none";
+    const legendTextColor = isDarkBg ? "#f1f5f9" : "#111827";
+    const legendMuted = isDarkBg ? "#94a3b8" : "#4b5563";
+    const centerTextColor =
+      state.centerColor !== "auto"
+        ? normalizeColor(state.centerColor)
+        : isDarkBg
+        ? "#ffffff"
+        : "#000000";
+
+    const outW = Math.round(W * pixelScale);
+    const outH = Math.round(totalH * pixelScale);
+
+    const ns = "http://www.w3.org/2000/svg";
+    let parts = [];
+    parts.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+    parts.push(`<svg xmlns="${ns}" viewBox="0 0 ${W} ${totalH}" width="${outW}" height="${outH}">`);
+    parts.push(`<style>
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+      .seat { cursor: pointer; }
+    </style>`);
+
+    if (bgFill !== "none") {
+      parts.push(`<rect x="0" y="0" width="${W}" height="${totalH}" fill="${bgFill}"/>`);
+    }
+
+    // Title banner
+    if (includeTitle && titleLines.length) {
+      parts.push(`<rect x="24" y="14" width="${W - 48}" height="${titleBannerH}" rx="6" fill="#1F4E9E"/>`);
+      titleLines.forEach((line, i) => {
+        const y = 14 + 24 + i * 30 + (titleLines.length > 2 ? 2 : 8);
+        parts.push(`<text x="${W / 2}" y="${y}" text-anchor="middle" fill="#ffffff" font-size="${titleFont.toFixed(1)}" font-weight="800">${escapeXml(line)}</text>`);
+      });
+    }
+
+    // Center number + label
+    if (includeNumber && totalSeats > 0) {
+      const numStr = String(totalSeats);
+      const fontSize = numStr.length >= 4 ? 56 : 78;
+      const numY = hemiTop + cy - 60;
+      parts.push(`<text x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="800">${numStr}</text>`);
+
+    }
+
+    // Preview hint when no seats
+    if (previewHint && totalSeats === 0) {
+      parts.push(`<text x="${cx}" y="${hemiTop + cy - 140}" text-anchor="middle" fill="#64748b" font-size="20" font-weight="600">Укажите количество мест для партий →</text>`);
+    }
+
+    // Seats
+    const activeParty = applyHighlight ? state.highlightedPartyIndex : null;
+    parts.push(`<g transform="translate(0, ${hemiTop})">`);
+    seats.forEach((s, idx) => {
+      const isFocused = activeParty !== null && s.partyIdx === activeParty;
+      const filterDimmed = !seatMatchesView(s);
+      const dimmed = (activeParty !== null && !isFocused) || filterDimmed;
+      const r = isFocused ? dotR * 1.15 : dotR;
+      const opacity = dimmed ? 0.16 : 1;
+      const stroke = s.unoccupied
+        ? ` stroke="#111111" stroke-width="${Math.max(1, dotR * 0.22).toFixed(2)}"`
+        : isFocused ? ` stroke="#ffffff" stroke-width="${Math.max(1, dotR * 0.2).toFixed(2)}"` : "";
+      parts.push(
+        `<circle class="seat" data-idx="${idx}" cx="${s.x.toFixed(2)}" cy="${s.y.toFixed(2)}" r="${r.toFixed(2)}" fill="${getSeatColor(s)}" opacity="${opacity}"${stroke}/>`
+      );
+    });
+    parts.push(`</g>`);
+
+    // Legend: party/faction groups on the left, every coalition on the right.
+    if (includeLegend && (legendItems.partyGroups.length || legendItems.coalitionItems.length)) {
+      const yTop = hemiBottom + 18;
+      const leftX = 36, rightX = 510;
+      const leftFont = 13, rightFont = 12;
+      parts.push(`<g>`);
+      let leftY = yTop;
+      legendItems.partyGroups.forEach(group => {
+        const groupTitle = group.name + (group.totalSeats > 0 ? ` (${group.totalSeats})` : "");
+        parts.push(`<text x="${leftX}" y="${leftY + 16}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="800">${escapeXml(groupTitle)}</text>`);
+        leftY += 28;
+        group.items.forEach(item => {
+          const itemText = (item.name || "") + (item.seats > 0 ? ` (${item.seats})` : "");
+          parts.push(`<rect x="${leftX}" y="${leftY - 1}" width="18" height="18" rx="2" fill="${normalizeColor(item.color)}" stroke="${legendMuted}" stroke-opacity="0.45" stroke-width="1"/>`);
+          parts.push(`<text x="${leftX + 27}" y="${leftY + 13}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="500">${escapeXml(itemText)}</text>`);
+          leftY += 27;
+        });
+        leftY += 6;
+      });
+
+      if (legendItems.coalitionItems.length) {
+        parts.push(`<text x="${rightX}" y="${yTop + 16}" fill="${legendTextColor}" font-size="14" font-weight="800">Коалиции</text>`);
+        let rightY = yTop + 30;
+        legendItems.coalitionItems.forEach(item => {
+          parts.push(`<rect x="${rightX}" y="${rightY - 1}" width="19" height="19" rx="3" fill="${normalizeColor(item.color)}" stroke="${legendMuted}" stroke-opacity="0.5" stroke-width="1"/>`);
+          parts.push(`<text x="${rightX + 28}" y="${rightY + 13}" fill="${legendTextColor}" font-size="${rightFont}" font-weight="700">${escapeXml(item.name)} (${item.seats})</text>`);
+          parts.push(`<text x="${W - 36}" y="${rightY + 13}" text-anchor="end" fill="${item.status === "Правящая" ? "#16a34a" : item.status === "Оппозиционная" ? "#dc2626" : legendMuted}" font-size="${rightFont}" font-weight="800">${escapeXml(item.status)}</text>`);
+          rightY += 25;
+          if (item.detail) {
+            parts.push(`<text x="${rightX + 28}" y="${rightY + 10}" fill="${legendMuted}" font-size="10.5">${escapeXml(item.detail)}</text>`);
+            rightY += 18;
+          }
+        });
+      }
+      parts.push(`</g>`);
+    }
+
+    parts.push(`</svg>`);
+    return parts.join("\n");
+  }
+
+  // =========================================================================
+  // RENDER PREVIEW (без перерисовки на hover — только точечная подсветка)
+  // =========================================================================
+  function renderPreview() {
+    state.hoveredPartyIndex = null;
+    hideTooltip();
+
+    const wrap = document.getElementById("previewWrap");
+    wrap.className = "preview-wrap bg-" + state.bg;
+
+    const visibleRecords = getSeatRecords();
+    const totalSeats = visibleRecords.length;
+    currentLayout = computeHemicycle(totalSeats, state.dotDensity);
+    currentSeats = assignSeatsToParties(currentLayout, visibleRecords);
+
+    const svgString = buildSvgString({
+      exportMode: false,
+      forceBg: state.bg,
+      includeTitle: state.showTitle,
+      includeLegend: state.showLegend,
+      includeNumber: state.showNumber,
+      includeCenterLabel: true,
+      applyHighlight: true,
+      previewHint: true,
+      pixelScale: 1
+    });
+
+    const inlineSvg = svgString.replace(/^<\?xml[^>]*>\s*/, "");
+    wrap.innerHTML = inlineSvg;
+
+    // Привязываем события к кружкам
+    wrap.querySelectorAll("circle.seat").forEach(circle => {
+      const idx = parseInt(circle.getAttribute("data-idx"), 10);
+      const seat = currentSeats[idx];
+      if (!seat) return;
+
+      circle.addEventListener("mouseenter", e => {
+        state.hoveredPartyIndex = seat.unoccupied ? null : seat.partyIdx;
+        updatePreviewHighlight();
+        showTooltip(e, seat, totalSeats);
+      });
+      circle.addEventListener("mousemove", moveTooltip);
+      circle.addEventListener("mouseleave", () => {
+        state.hoveredPartyIndex = null;
+        hideTooltip();
+        updatePreviewHighlight();
+      });
+      circle.addEventListener("click", () => {
+        if (!seat.unoccupied) toggleHighlightParty(seat.partyIdx);
+      });
+    });
+
+    updateSelectionBar();
+    saveDraft();
+  }
+
+  function updatePreviewHighlight() {
+    const wrap = document.getElementById("previewWrap");
+    if (!wrap || !currentLayout) return;
+
+    const active = state.highlightedPartyIndex !== null
+      ? state.highlightedPartyIndex
+      : state.hoveredPartyIndex;
+    const dotR = currentLayout.dotR;
+
+    wrap.querySelectorAll("circle.seat").forEach(circle => {
+      const idx = parseInt(circle.getAttribute("data-idx"), 10);
+      const seat = currentSeats[idx];
+      if (!seat) return;
+
+      const isFocused = active !== null && seat.partyIdx === active;
+      const dimmed = active !== null && !isFocused;
+
+      circle.setAttribute("r", (isFocused ? dotR * 1.15 : dotR).toFixed(2));
+      circle.setAttribute("opacity", dimmed ? "0.2" : "1");
+
+      if (seat.unoccupied) {
+        circle.setAttribute("stroke", "#111111");
+        circle.setAttribute("stroke-width", Math.max(1, dotR * 0.22).toFixed(2));
+      } else if (isFocused) {
+        circle.setAttribute("stroke", "#ffffff");
+        circle.setAttribute("stroke-width", Math.max(1, dotR * 0.2).toFixed(2));
+      } else {
+        circle.removeAttribute("stroke");
+        circle.removeAttribute("stroke-width");
+      }
+    });
+  }
+
+  function showTooltip(e, seat, totalSeats) {
+    const tt = document.getElementById("tooltip");
+    // В режиме распределения по голосам фактическое число мест берём
+    // из рассчитанного распределения, а не из ручного поля party.seats.
+    if (seat.unoccupied) {
+      tt.innerHTML = `<div class="tt-title"><span class="tt-dot" style="background:#ffffff;border:1px solid #111111"></span><span>Свободное место</span></div><div class="tt-sub">Мандат №${seat.globalIndex} ещё не распределён</div>`;
+      tt.style.display = "block";
+      moveTooltip(e);
+      return;
+    }
+    const allocation = getMandateAllocation();
+    const partyAllocation = allocation.parties.find(item => item.id === seat.party.id);
+    const seats = partyAllocation ? partyAllocation.seats : seatCount(seat.party);
+    const pct = totalSeats ? ((seats / totalSeats) * 100).toFixed(1) : 0;
+    const color = normalizeColor(seat.party.color);
+
+    tt.innerHTML = `
+      <div class="tt-title">
+        <span class="tt-dot" style="background:${color}"></span>
+        <span>${escapeHtml(seat.party.name || "Без названия")}</span>
+      </div>
+      <div class="tt-sub">Мест: <strong>${seats}</strong> (${pct}% парламента)</div>
+      <div class="tt-sub">${seat.party.group ? escapeHtml(seat.party.group) + " • " : ""}${seat.seatType === "single" ? "Одномандатный округ" : "Партийный список"} • Мандат №${seat.globalIndex}</div>
+    `;
+    tt.style.display = "block";
+    moveTooltip(e);
+  }
+
+  function moveTooltip(e) {
+    const tt = document.getElementById("tooltip");
+    if (tt.style.display !== "block") return;
+    const pad = 14;
+    let x = e.clientX + pad;
+    let y = e.clientY + pad;
+    if (x + 260 > window.innerWidth) x = e.clientX - 260;
+    if (y + 100 > window.innerHeight) y = e.clientY - 100;
+    tt.style.left = x + "px";
+    tt.style.top = y + "px";
+  }
+
+  function hideTooltip() {
+    const tt = document.getElementById("tooltip");
+    if (tt) tt.style.display = "none";
+  }
+
+  function toggleHighlightParty(partyIdx) {
+    if (partyIdx === null || partyIdx < 0 || !state.parties[partyIdx]) return;
+    if (state.highlightedPartyIndex === partyIdx) {
+      state.highlightedPartyIndex = null;
+    } else {
+      state.highlightedPartyIndex = partyIdx;
+    }
+    renderPreview();
+    renderPartiesEditor();
+  }
+
+  function clearHighlight() {
+    state.highlightedPartyIndex = null;
+    renderPreview();
+    renderPartiesEditor();
+  }
+
+  function updateSelectionBar() {
+    const total = getTotalSeats();
+    const majority = Math.floor(total / 2) + 1;
+
+    document.getElementById("totalCount").textContent = total;
+    document.getElementById("totalSeatsBadge").textContent = total > 0 ? `${total} мест` : "Места не заданы";
+
+
+    let selected = 0;
+    if (state.highlightedPartyIndex !== null && state.parties[state.highlightedPartyIndex]) {
+      selected = effectiveSeatCount(state.parties[state.highlightedPartyIndex]);
+    }
+    const pct = total > 0 ? ((selected / total) * 100).toFixed(1) : "0.0";
+    document.getElementById("selCount").textContent = selected;
+    document.getElementById("selPct").textContent = pct + "%";
+
+    const badge = document.getElementById("majorityStatus");
+    const clearBtn = document.getElementById("clearSelectionBtn");
+    clearBtn.style.display = state.highlightedPartyIndex !== null ? "inline-flex" : "none";
+
+    if (total === 0) {
+      badge.className = "badge";
+      badge.textContent = "Укажите количество мест для партий";
+    } else if (state.highlightedPartyIndex === null) {
+      badge.className = "badge";
+      badge.textContent = `Простое большинство: ${majority} (50%+1)`;
+    } else if (selected >= majority) {
+      badge.className = "badge green";
+      badge.textContent = `✓ Большинство есть (${selected} ≥ ${majority})`;
+    } else {
+      badge.className = "badge red";
+      badge.textContent = `✕ Не хватает ${majority - selected} до большинства (${majority})`;
+    }
+  }
+
+  // =========================================================================
+  // PARTIES EDITOR
+  // =========================================================================
+  function renderPartiesEditor() {
+    const container = document.getElementById("partiesEditor");
+    container.innerHTML = "";
+
+
+    const visibleParties = state.parties.filter(p => {
+      if (isIndependentParty(p)) return false;
+      if (state.allocationBasis === "mandates") {
+        if (p.voteOnly && seatCount(p) === 0) return false;
+      } else {
+        if (effectiveSeatCount(p) === 0) return false;
+      }
+      return true;
+    });
+    document.getElementById("partiesCountLabel").textContent = `${visibleParties.length} партий`;
+    const showManualBar = state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual";
+    if (showManualBar) {
+      const tab = state.manualSplitTab === "single" ? "single" : "list";
+      const bar = document.createElement("div");
+      bar.className = "manual-split-bar";
+      bar.innerHTML = `
+        <span class="muted-note">Режим ввода мандатов:</span>
+        <div class="split-tabs" role="tablist">
+          <button type="button" class="split-tab ${tab==="list"?"active":""}" data-tab="list">Списочники</button>
+          <button type="button" class="split-tab ${tab==="single"?"active":""}" data-tab="single">Одномандатники</button>
+        </div>
+      `;
+      bar.querySelectorAll(".split-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.manualSplitTab = btn.dataset.tab === "single" ? "single" : "list";
+          renderPartiesEditor();
+        });
+      });
+      container.appendChild(bar);
+    }
+    visibleParties.forEach((p) => {
+      const idx = state.parties.indexOf(p);
+      const row = document.createElement("div");
+      row.className = "party-row" + (state.allocationBasis==="votes" ? " votes-mode" : "") + (state.allocationBasis==="votes" && state.electionSystem==="proportional" ? " votes-proportional" : "") + (state.highlightedPartyIndex === idx ? " highlighted" : "");
+      const colorVal = normalizeColor(p.color);
+      const seatsVal =
+        p.seats === "" || p.seats === null || p.seats === undefined
+          ? ""
+          : escapeHtml(String(p.seats));
+
+      row.innerHTML = `
+        <div class="order-btns cell-ord">
+          <button class="btn btn-icon btn-sm" title="Вверх (левее)" ${idx === 0 ? "disabled" : ""}>▲</button>
+          <button class="btn btn-icon btn-sm" title="Вниз (правее)" ${idx === state.parties.length - 1 ? "disabled" : ""}>▼</button>
+        </div>
+        <div class="cell-col">
+          <input type="color" value="${colorVal}" title="Цвет партии" />
+        </div>
+        <div class="cell-name">
+          <input type="text" value="${escapeHtml(p.name || "")}" placeholder="Название партии" title="Название" />
+        </div>
+        <div class="cell-seats">
+          ${state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual"
+            ? (() => {
+                const tab = state.manualSplitTab === "single" ? "single" : "list";
+                const val = tab === "single" ? (p.singleSeats ?? 0) : (p.listSeats ?? 0);
+                return `<div class="split-box">
+                  <input class="manual-split-value" type="number" min="0" max="5000" value="${val}" title="${tab==="list"?"Списочники":"Одномандатники"}" />
+                </div>`;
+              })()
+            : `<input type="number" min="0" max="${remainingSeatCapacity(idx)}" value="${seatsVal}" placeholder="Места" title="Количество мест (не более остатка общего числа мандатов)" ${state.allocationBasis==="votes" || (state.electionSystem === "proportional" && isIndependentParty(p)) ? "disabled" : ""} />`
+          }
+          ${state.allocationBasis==="votes" && state.electionSystem!=="proportional" ? `<input class="district-wins-input" type="number" min="0" max="5000" value="${Math.max(0,Number(p.districtWins)||0)}" placeholder="Округа" title="Выигранные округа" />` : ""}
+        </div>
+        <div class="cell-group">
+          <input type="text" value="${escapeHtml(p.group || "")}" placeholder="Подпись / группа" title="Произвольная подпись для легенды" list="groupList" />
+        </div>
+        <div class="cell-del">
+          <button class="btn btn-danger btn-icon btn-sm" title="Удалить партию">✕</button>
+        </div>
+      `;
+
+      const [btnUp, btnDown] = row.querySelectorAll(".order-btns button");
+      btnUp.addEventListener("click", () => moveParty(idx, -1));
+      btnDown.addEventListener("click", () => moveParty(idx, 1));
+
+      const colorInput = row.querySelector('input[type="color"]');
+      colorInput.addEventListener("input", e => {
+        state.parties[idx].color = normalizeColor(e.target.value);
+        schedulePreviewRender();
+      });
+
+      const nameInput = row.querySelector('.cell-name input');
+      nameInput.addEventListener("input", e => {
+        state.parties[idx].name = e.target.value;
+        const voteLabel=document.querySelector(`#voteSharesEditor [data-party-id="${CSS.escape(state.parties[idx].id)}"]`);
+        if(voteLabel) voteLabel.previousElementSibling.textContent=state.parties[idx].name || "Без названия";
+        schedulePreviewRender();
+      });
+
+      const splitValInput = row.querySelector('.manual-split-value');
+      if (splitValInput) {
+        splitValInput.addEventListener("input", e => {
+          const v = Math.max(0, Math.floor(Number(e.target.value)||0));
+          const tab = state.manualSplitTab === "single" ? "single" : "list";
+          if (tab === "single") state.parties[idx].singleSeats = v;
+          else state.parties[idx].listSeats = v;
+          state.parties[idx].seats = (Math.max(0, Math.floor(Number(state.parties[idx].singleSeats)||0))) + (Math.max(0, Math.floor(Number(state.parties[idx].listSeats)||0)));
+          schedulePreviewRender();
+        });
+      }
+      const seatsInput = row.querySelector('.cell-seats > input:not(.district-wins-input)');
+      if (seatsInput) seatsInput.addEventListener("input", e => {
+        const raw = e.target.value.trim();
+        if (raw === "") {
+          state.parties[idx].seats = "";
+        } else {
+          let v = parseInt(raw, 10);
+          if (isNaN(v) || v < 0) v = 0;
+          v = Math.min(v, remainingSeatCapacity(idx));
+          state.parties[idx].seats = v;
+          e.target.value = v;
+        }
+        document.querySelectorAll('#partiesEditor .cell-seats > input:not(.district-wins-input)').forEach((input,i)=>{input.max=remainingSeatCapacity(i);});
+        schedulePreviewRender();
+      });
+
+      const districtInput=row.querySelector('.district-wins-input');
+      if(districtInput) districtInput.addEventListener("input",e=>{
+        const quota=Math.round(getTotalSeats()*Math.max(0,Math.min(100,Number(state.singleMemberPercent??50)))/100);
+        const others=state.parties.reduce((sum,party,i)=>sum+(i===idx?0:Math.max(0,Math.floor(Number(party.districtWins)||0))),0);
+        const value=Math.min(Math.max(0,Math.floor(Number(e.target.value)||0)),Math.max(0,quota-others));
+        state.parties[idx].districtWins=value; e.target.value=value;
+        schedulePreviewRender(); if(document.getElementById("parliamentView").style.display==="block")renderParliamentView();
+      });
+
+      const groupInput = row.querySelector('.cell-group input');
+      groupInput.addEventListener("input", e => {
+        state.parties[idx].group = e.target.value;
+        schedulePreviewRender();
+      });
+
+      const delBtn = row.querySelector(".cell-del button");
+      delBtn.addEventListener("click", () => {
+        const removedPartyId = state.parties[idx].id;
+        state.parties.splice(idx, 1);
+        state.coalitions = state.coalitions.map(c => ({...c, partyIds:c.partyIds.filter(id => id !== removedPartyId)})).filter(c => c.partyIds.length > 0 || Number(c.independentSeats)>0);
+        if (state.highlightedPartyIndex === idx) state.highlightedPartyIndex = null;
+        else if (state.highlightedPartyIndex > idx) state.highlightedPartyIndex--;
+        renderPartiesEditor();
+        renderPreview();
+      });
+
+      row.addEventListener("click", e => {
+        if (e.target.closest("input, button")) return;
+        toggleHighlightParty(idx);
+      });
+
+      container.appendChild(row);
+    });
+    renderIndependentEditor();
+    renderVoteSharesEditor();
+  }
+
+  function addPartyToVotes() {
+    const select=document.getElementById("partyCatalog");
+    const custom=document.getElementById("customPartyName");
+    let name="", color="#64748b";
+    if (custom && custom.value.trim()) {
+      name = custom.value.trim();
+      custom.value = "";
+    } else if (select && select.value) {
+      [name, color] = select.value.split("|");
+    } else {
+      name = "Новая партия";
+    }
+    if (state.parties.some(p=>!isIndependentParty(p)&&p.name.toLowerCase()===name.toLowerCase())) {
+      showToast("Эта партия уже есть в списке");
+      return;
+    }
+    state.parties.push({
+      id:`party-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,
+      name, seats:"", voteShare:0, districtWins:0,
+      color:normalizeColor(color), group:"", voteOnly:true
+    });
+    renderPartiesEditor();
+    renderPreview();
+    showToast("Партия добавлена в результаты голосования");
+  }
+  function renderVoteSharesEditor(){
+    const box=document.getElementById("voteSharesEditor");
+    if(!box) return;
+    const parties=state.parties.filter(p=>!isIndependentParty(p));
+    const addRow = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="btn btn-sm" onclick="addPartyToVotes()">+ Добавить партию в голоса</button></div>`;
+    box.innerHTML=addRow+(parties.map(p=>`<label class="vote-share-row"><span>${escapeHtml(p.name||"Без названия")}</span><input type="number" min="0" max="100" step="0.1" value="${p.voteShare ?? ""}" placeholder="% голосов" data-party-id="${escapeHtml(p.id)}"></label>`).join("") || '<p class="muted-note">Добавь партии, чтобы указать результаты голосования.</p>');
+    const updateRemaining=()=>{
+      const sum=parties.reduce((n,p)=>n+(p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
+      const remaining=100-sum;
+      const el=document.getElementById("voteSharesRemaining");
+      if(el){el.textContent=`${Math.max(0,remaining).toFixed(1).replace(/\.0$/,'')}%`;el.classList.toggle("invalid",remaining < -0.0001);}
+    };
+    box.querySelectorAll("input[data-party-id]").forEach(input=>input.addEventListener("input",e=>{
+      const party=state.parties.find(p=>p.id===e.target.dataset.partyId);
+      if(!party) return;
+      const raw=e.target.value.trim();
+      if(raw===""){party.voteShare="";}
+      else {
+        const others=parties.reduce((n,p)=>n+(p.id===party.id||p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
+        const max=Math.max(0,100-others);
+        const value=Math.min(max,Math.max(0,Number(raw)||0));
+        party.voteShare=Math.round(value*10)/10;
+        e.target.value=party.voteShare;
+      }
+      party.voteOnly = effectiveSeatCount(party) === 0;
+      updateRemaining(); updateElectionHint(); renderPartiesEditor(); renderPreview();
+      if(document.getElementById("parliamentView").style.display==="block") renderParliamentView();
+    }));
+    updateRemaining();
+  }
+
+  function moveParty(idx, dir) {
+    const target = idx + dir;
+    if (target < 0 || target >= state.parties.length) return;
+    [state.parties[idx], state.parties[target]] = [state.parties[target], state.parties[idx]];
+    if (state.highlightedPartyIndex === idx) state.highlightedPartyIndex = target;
+    else if (state.highlightedPartyIndex === target) state.highlightedPartyIndex = idx;
+    renderPartiesEditor();
+    renderPreview();
+  }
+
+  function createParty(name, color) {
+    state.parties.push({id:`party-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name,seats:"",voteShare:"",districtWins:0,color:normalizeColor(color||"#64748b"),group:"",voteOnly:false});
+    renderPartiesEditor(); renderPreview(); showToast("Партия добавлена");
+  }
+  function addPartyFromCatalog() {
+    const select=document.getElementById("partyCatalog"); if(!select || !select.value) return;
+    const [name,color]=select.value.split("|");
+    if(state.parties.some(p=>!isIndependentParty(p)&&p.name.toLowerCase()===name.toLowerCase())){showToast("Эта партия уже добавлена");return;}
+    createParty(name,color);
+  }
+  function addCustomParty() {
+    const input=document.getElementById("customPartyName"),name=(input?.value||"").trim();
+    if(!name){showToast("Введите название партии");return;}
+    createParty(name,"#64748b"); input.value="";
+  }
+  function addIndependentGroup() {
+    const id=`ind-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+    const group={id,type:"independent",name:"Независимые депутаты",seats:"",voteShare:"",districtWins:0,color:"#A3ABB4",group:"Независимые",afterPartyId:state.parties.filter(p=>!isIndependentParty(p)).at(-1)?.id||""};
+    state.independentGroups.push(group); state.parties.push(group);
+    renderPartiesEditor(); renderPreview();
+  }
+  function moveIndependentGroup(id, afterPartyId) {
+    const g=state.independentGroups.find(x=>x.id===id); if(!g)return; g.afterPartyId=afterPartyId;
+    const parties=state.parties.filter(p=>!isIndependentParty(p));
+    const ordered=[];
+    parties.forEach(p=>{ordered.push(p);state.independentGroups.filter(x=>x.afterPartyId===p.id).forEach(x=>ordered.push(x));});
+    state.independentGroups.filter(x=>!parties.some(p=>p.id===x.afterPartyId)).forEach(x=>ordered.push(x));
+    state.parties=ordered; renderPartiesEditor(); renderPreview();
+  }
+  function renderIndependentEditor() {
+    const box=document.getElementById("independentEditor"); if(!box)return;
+    const parties=state.parties.filter(p=>!isIndependentParty(p));
+    if(!state.independentGroups) state.independentGroups=state.parties.filter(isIndependentParty);
+    box.innerHTML=state.independentGroups.map(g=>`<div class="party-row" style="grid-template-columns:42px 34px minmax(110px,1.2fr) 72px minmax(95px,1fr) minmax(115px,1fr) 30px;align-items:center">
+      <span class="muted-note">Незав.</span><input type="color" value="${normalizeColor(g.color)}" aria-label="Цвет независимой группы">
+      <input type="text" value="${escapeHtml(g.name||"")}" placeholder="Например, независимые левые" aria-label="Название группы">
+      <input type="number" min="0" max="${getTotalSeats()}" value="${g.seats??""}" placeholder="Число" aria-label="Число мест">
+      <input type="text" value="${escapeHtml(g.group||"")}" placeholder="Подпись / группа" title="Произвольная подпись для легенды" list="groupList" aria-label="Группа в легенде">
+      <select aria-label="Расположение после партии"><option value="">В конце списка</option>${parties.map(p=>`<option value="${escapeHtml(p.id)}" ${g.afterPartyId===p.id?"selected":""}>После: ${escapeHtml(p.name)}</option>`).join("")}</select>
+      <button class="btn btn-danger btn-icon btn-sm" title="Удалить группу">✕</button></div>`).join("") || '<p class="muted-note">Группы независимых пока не добавлены.</p>';
+    box.querySelectorAll('.party-row').forEach((row,i)=>{
+      const g=state.independentGroups[i], inputs=row.querySelectorAll('input'), sel=row.querySelector('select'), del=row.querySelector('button');
+      inputs[0].addEventListener('input',e=>{g.color=e.target.value;schedulePreviewRender();});
+      inputs[1].addEventListener('input',e=>{g.name=e.target.value;schedulePreviewRender();});
+      inputs[2].addEventListener('input',e=>{const n=e.target.value.trim();g.seats=n===""?"":Math.min(remainingSeatCapacity(state.parties.indexOf(g)),Math.max(0,Math.floor(Number(n)||0)));e.target.value=g.seats;schedulePreviewRender();});
+      inputs[3].addEventListener('input',e=>{g.group=e.target.value;schedulePreviewRender();});
+      sel.addEventListener('change',e=>moveIndependentGroup(g.id,e.target.value));
+      del.addEventListener('click',()=>{state.independentGroups=state.independentGroups.filter(x=>x.id!==g.id);state.parties=state.parties.filter(x=>x.id!==g.id);renderPartiesEditor();renderPreview();});
+    });
+  }
+
+  function clearAllSeats() {
+    state.parties.forEach(p => { p.seats = ""; });
+    renderPartiesEditor();
+    renderPreview();
+    showToast("Количество мест очищено — впишите свои значения");
+  }
+
+  function sortPartiesBySeats() {
+    state.parties.sort((a, b) => seatCount(b) - seatCount(a));
+    state.highlightedPartyIndex = null;
+    renderPartiesEditor();
+    renderPreview();
+  }
+
+  // =========================================================================
+  // DOWNLOAD: SVG & PNG
+  // =========================================================================
+  function buildFilename(ext, transparent) {
+    const total = getTotalSeats();
+    const cleanTitle = (state.title.split("\n")[0] || "parliament")
+      .toLowerCase()
+      .replace(/[^a-zа-яё0-9]+/gi, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 36) || "parliament";
+    return `${cleanTitle}-${total}-${transparent ? "transparent" : "card"}.${ext}`;
+  }
+
+  function downloadSvg(transparent, extraOpts = {}) {
+    if (getTotalSeats() === 0) {
+      showToast("Сначала укажите количество мест для партий");
+      return;
+    }
+    try {
+      const effectiveBg = transparent ? "transparent" : (state.bg === "transparent" ? "white" : state.bg);
+      const svgString = buildSvgString({
+        exportMode: true,
+        forceBg: effectiveBg,
+        includeTitle: extraOpts.includeTitle !== undefined ? extraOpts.includeTitle : state.showTitle,
+        includeLegend: extraOpts.includeLegend !== undefined ? extraOpts.includeLegend : state.showLegend,
+        includeNumber: extraOpts.includeNumber !== undefined ? extraOpts.includeNumber : state.showNumber,
+        includeCenterLabel: extraOpts.includeCenterLabel !== undefined ? extraOpts.includeCenterLabel : true,
+        applyHighlight: extraOpts.applyHighlight !== undefined ? extraOpts.applyHighlight : state.exportHighlight,
+        previewHint: false,
+        pixelScale: 1
+      });
+      const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = buildFilename("svg", transparent);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("SVG сохранён");
+    } catch (err) {
+      console.error(err);
+      showToast("Ошибка экспорта SVG");
+    }
+  }
+
+  function downloadPng(transparent, extraOpts = {}) {
+    if (getTotalSeats() === 0) {
+      showToast("Сначала укажите количество мест для партий");
+      return;
+    }
+    try {
+      const effectiveBg = transparent ? "transparent" : (state.bg === "transparent" ? "white" : state.bg);
+      const commonOpts = {
+        exportMode: true,
+        forceBg: effectiveBg,
+        includeTitle: extraOpts.includeTitle !== undefined ? extraOpts.includeTitle : state.showTitle,
+        includeLegend: extraOpts.includeLegend !== undefined ? extraOpts.includeLegend : state.showLegend,
+        includeNumber: extraOpts.includeNumber !== undefined ? extraOpts.includeNumber : state.showNumber,
+        includeCenterLabel: extraOpts.includeCenterLabel !== undefined ? extraOpts.includeCenterLabel : true,
+        applyHighlight: extraOpts.applyHighlight !== undefined ? extraOpts.applyHighlight : state.exportHighlight,
+        previewHint: false
+      };
+
+      const baseSvg = buildSvgString({ ...commonOpts, pixelScale: 1 });
+      const vbMatch = baseSvg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+      const W = vbMatch ? parseFloat(vbMatch[1]) : 960;
+      const H = vbMatch ? parseFloat(vbMatch[2]) : 520;
+
+      let scale = 2.5;
+      const maxPixels = 18_000_000;
+      if (W * H * scale * scale > maxPixels) {
+        scale = Math.sqrt(maxPixels / (W * H));
+      }
+      scale = Math.max(1, Math.min(scale, 4));
+
+      const svgString = buildSvgString({ ...commonOpts, pixelScale: scale });
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(W * scale);
+        canvas.height = Math.round(H * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(scale, scale);
+
+        if (!transparent) {
+          ctx.fillStyle = effectiveBg === "dark" ? "#111827" : "#ffffff";
+          ctx.fillRect(0, 0, W, H);
+        } else {
+          ctx.clearRect(0, 0, W, H);
+        }
+
+        ctx.drawImage(img, 0, 0, W, H);
+        URL.revokeObjectURL(url);
+
+        const triggerDownload = (href) => {
+          const a = document.createElement("a");
+          a.href = href;
+          a.download = buildFilename("png", transparent);
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        };
+
+        canvas.toBlob(blob => {
+          if (!blob) {
+            triggerDownload(canvas.toDataURL("image/png"));
+          } else {
+            const dlUrl = URL.createObjectURL(blob);
+            triggerDownload(dlUrl);
+            setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+          }
+          showToast(transparent ? "PNG (прозрачный) сохранён" : "PNG (с фоном) сохранён");
+        }, "image/png");
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast("Ошибка рендера PNG");
+      };
+      img.src = url;
+    } catch (err) {
+      console.error(err);
+      showToast("Ошибка экспорта PNG");
+    }
+  }
+
+  // Быстрый экспорт: только кружки или с легендой
+  function quickExport(ext, mode) {
+    if (getTotalSeats() === 0) {
+      showToast("Сначала укажите количество мест для партий");
+      return;
+    }
+    const extra = {
+      includeTitle: false,
+      includeLegend: mode === "legend",
+      includeNumber: state.showNumber,
+      includeCenterLabel: mode === "legend",
+      applyHighlight: false
+    };
+
+    if (ext === "png") downloadPng(true, extra);
+    else downloadSvg(true, extra);
+  }
+
+  // =========================================================================
+  // JSON SAVE / LOAD
+  // =========================================================================
+  function exportJson() {
+    const data = {
+      title: state.title,
+      centerLabel: state.centerLabel,
+      showTitle: state.showTitle,
+      showLegend: state.showLegend,
+      showNumber: state.showNumber,
+      legendSort: state.legendSort,
+      exportHighlight: state.exportHighlight,
+      dotDensity: state.dotDensity,
+      centerColor: state.centerColor,
+      bg: state.bg,
+      allocationBasis: state.allocationBasis,
+      totalSeatsLimit: state.totalSeatsLimit,
+      electionSystem: state.electionSystem,
+      singleMemberPercent: state.singleMemberPercent,
+      electoralThreshold: state.electoralThreshold,
+      colorScheme: state.colorScheme,
+      coalitions: state.coalitions,
+      parties: state.parties
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "parliament-config.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("JSON сохранён");
+  }
+
+  function triggerJsonImport() {
+    document.getElementById("jsonFileInput").click();
+  }
+
+  document.getElementById("jsonFileInput").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!Array.isArray(data.parties)) throw new Error("Нет массива parties");
+        state.title = data.title || "";
+        state.centerLabel = data.centerLabel || "";
+        state.showTitle = data.showTitle !== undefined ? !!data.showTitle : true;
+        state.showLegend = data.showLegend !== undefined ? !!data.showLegend : true;
+        state.showNumber = data.showNumber !== undefined ? !!data.showNumber : true;
+        state.legendSort = data.legendSort !== undefined ? !!data.legendSort : true;
+        state.exportHighlight = data.exportHighlight !== undefined ? !!data.exportHighlight : false;
+        state.dotDensity = Number(data.dotDensity) || 1;
+        state.centerColor = data.centerColor || "auto";
+        state.bg = data.bg || "transparent";
+        state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
+        state.totalSeatsLimit = Math.max(1,Math.min(5000,Math.floor(Number(data.totalSeatsLimit ?? data.voteModeTotalSeats ?? data.parties.reduce((n,p)=>n+(Number(p.seats)||0),0) ?? 450)||450)));
+        state.electionSystem = ["mixed","majoritarian","proportional"].includes(data.electionSystem) ? data.electionSystem : "mixed";
+        state.singleMemberPercent = Math.max(0, Math.min(100, Number(data.singleMemberPercent ?? 50)));
+        state.electoralThreshold = Math.max(0,Math.min(100,Number(data.electoralThreshold ?? 5)));
+        state.colorScheme = data.colorScheme === "coalition" ? "coalition" : "party";
+        state.coalitions = Array.isArray(data.coalitions) ? data.coalitions.filter(c => c && typeof c.name === "string" && Array.isArray(c.partyIds)).map((c,i) => ({ id:c.id || `coalition-${Date.now()}-${i}`, name:c.name, partyIds:c.partyIds, independentSeats:Math.max(0,Math.floor(Number(c.independentSeats)||0)), role:c.role==="opposition"?"opposition":"government" })) : [];
+        state.parties = data.parties.map((p, i) => ({
+          id: p.id || `party-${Date.now()}-${i}-${Math.random().toString(36).slice(2,7)}`,
+          name: p.name || "Партия",
+          seats: normalizeSeatsValue(p.seats),
+          singleSeats: normalizeSeatsValue(p.singleSeats),
+          voteShare: p.voteShare === "" || p.voteShare === null || p.voteShare === undefined ? "" : Math.max(0,Math.min(100,Number(p.voteShare)||0)),
+          districtWins: Math.max(0,Math.floor(Number(p.districtWins)||0)),
+          color: normalizeColor(p.color),
+          group: p.group || "",
+          ...(p.type ? { type: p.type } : {}),
+          ...(p.isIndependent !== undefined ? { isIndependent: p.isIndependent } : {}),
+          ...(p.afterPartyId !== undefined ? { afterPartyId: p.afterPartyId } : {})
+        }));
+        state.independentGroups = state.parties.filter(isIndependentParty);
+        state.highlightedPartyIndex = null;
+        state.hoveredPartyIndex = null;
+        syncInputsFromState();
+        renderAll();
+        showToast("JSON загружен");
+      } catch (err) {
+        console.error(err);
+        showToast("Ошибка чтения JSON");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  // =========================================================================
+  // TOAST
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // =========================================================================
+  // PARLIAMENT VIEW / COALITIONS
+  // =========================================================================
+  function updateElectionHint() {
+    const el=document.getElementById("electionSystemHint");
+    if(!el) return;
+    const a=getMandateAllocation();
+    const excludedIndependent = state.electionSystem==="proportional" ? state.parties.filter(isIndependentParty).reduce((n,p)=>n+seatCount(p),0) : 0;
+    const below=state.parties.filter(p=>!isIndependentParty(p) && p.voteShare!=="" && p.voteShare!==undefined && !partyPassedThreshold(p));
+    const belowLabel=state.electionSystem!=="majoritarian" && below.length ? ` Ниже порога ${state.electoralThreshold}%: ${below.map(p=>p.name||"Без названия").join(", ")}.` : "";
+    const noVoteData=state.allocationBasis==="votes" && state.electionSystem!=="majoritarian" && !state.parties.some(p=>!isIndependentParty(p)&&Number(p.voteShare)>0);
+    const voteWarning=noVoteData?" Укажи доли голосов в блоке «Результаты голосования», иначе списочные мандаты не распределятся.":"";
+    el.textContent = state.electionSystem==="majoritarian" ? `Все ${a.total} мест — одномандатные округа. Избирательный порог в этой системе не применяется.${state.allocationBasis==="votes"?" Введите число выигранных округов у каждой партии.":""}` : state.electionSystem==="proportional" ? `${state.allocationBasis==="votes"?`Всего мест: ${state.totalSeatsLimit}. Места распределяются пропорционально голосам партий, преодолевших порог ${state.electoralThreshold}%.`:`К спискам допускаются партии, набравшие не менее ${state.electoralThreshold}%.`}${excludedIndependent ? ` Независимые (${excludedIndependent}) исключены: в пропорциональной системе они не получают мандаты.` : ""}${belowLabel}${voteWarning}` : state.allocationBasis==="votes" ? `Смешанная система: ${Math.round(getTotalSeats()*state.singleMemberPercent/100)} мест отведено округам, ${getTotalSeats()-Math.round(getTotalSeats()*state.singleMemberPercent/100)} — партийным спискам. Победы по округам вводятся отдельно, списочная часть распределяется по голосам. Порог: ${state.electoralThreshold}%.${belowLabel}${voteWarning}` : `Одномандатники: ${a.singleTotal} (${state.singleMemberPercent}%${a.singleTotal>Math.round(a.total*state.singleMemberPercent/100)?", увеличено из-за независимых/закреплённых/не прошедших порог мест":""}). Списочники: ${a.listTotal}. Порог: ${state.electoralThreshold}%.${belowLabel} В смешанной системе партии ниже порога получают только одномандатные места.`+voteWarning;
+  }
+
+  function formParliament() {
+    if(state.allocationBasis==="votes"){
+      const voteParties=state.parties.filter(p=>!isIndependentParty(p));
+      const sum=voteParties.reduce((n,p)=>n+(p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
+      if(voteParties.some(p=>p.voteShare===""||p.voteShare===undefined) || Math.abs(sum-100)>0.001){showToast(`Распредели все 100% голосов. Сейчас указано ${sum.toFixed(1)}%`);return;}
+      if(state.electionSystem==="mixed"){
+        const districtQuota=Math.round(getTotalSeats()*state.singleMemberPercent/100);
+        const wins=state.parties.reduce((n,p)=>n+Math.max(0,Math.floor(Number(p.districtWins)||0)),0);
+        if(wins>districtQuota){showToast(`По округам можно распределить не более ${districtQuota} мандатов`);return;}
+      }
+    }
+    if(state.allocationBasis==="mandates" && getAllocatedSeats()!==getTotalSeats()){
+      showToast(`Распредели все ${getTotalSeats()} мандатов. Сейчас назначено ${getAllocatedSeats()}.`);return;
+    }
+    if(state.allocationBasis==="votes" && state.electionSystem==="mixed"){
+      const districtQuota=Math.round(getTotalSeats()*state.singleMemberPercent/100);
+      const wins=state.parties.reduce((n,p)=>n+Math.max(0,Math.floor(Number(p.districtWins)||0)),0);
+      if(wins!==districtQuota){showToast(`По округам нужно распределить ровно ${districtQuota} мандатов. Сейчас указано ${wins}.`);return;}
+    }
+    const listQuota=state.electionSystem==="mixed" ? getTotalSeats()-Math.round(getTotalSeats()*state.singleMemberPercent/100) : getTotalSeats();
+    if(state.allocationBasis==="votes" && (state.electionSystem==="proportional" || listQuota>0) && !state.parties.some(p=>!isIndependentParty(p)&&partyPassedThreshold(p)&&Number(p.voteShare)>0)){
+      showToast("Нет партий, преодолевших избирательный порог для распределения списочных мандатов");return;
+    }
+    state.viewFilter="all"; state.viewPartyFilter="all"; state.viewCoalitionFilter="all";
+    document.querySelector("main").style.display="none";
+    document.getElementById("parliamentView").style.display="block";
+    renderParliamentView();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function returnToEditor(){
+    document.getElementById("parliamentView").style.display="none";
+    document.querySelector("main").style.display="grid";
+    renderPreview();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  function renderParliamentView(){
+    const total=getTotalSeats(), a=getMandateAllocation();
+    document.getElementById("viewSubtitle").textContent=`${state.title.replace(/\n/g," · ")} • ${total} мест • ${state.electionSystem==="mixed"?"смешанная":state.electionSystem==="majoritarian"?"мажоритарная":"пропорциональная"} система`;
+    const filter=document.getElementById("viewFilter"); filter.value=state.viewFilter;
+    const pf=document.getElementById("viewPartyFilter");
+    pf.innerHTML='<option value="all">Все партии</option>'+state.parties.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join(""); pf.value=state.viewPartyFilter;
+    const cf=document.getElementById("viewCoalitionFilter");
+    cf.innerHTML='<option value="all">Все коалиции</option>'+state.coalitions.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join(""); cf.value=state.viewCoalitionFilter;
+    const colorMode=document.getElementById("viewColorScheme"); if(colorMode) colorMode.value=state.colorScheme||"party";
+    const visible=getSeatRecords().filter(seatMatchesView).length;
+    document.getElementById("viewStats").innerHTML=`<div class="stat-box"><strong>${total}</strong><span>Всего мест</span></div><div class="stat-box"><strong>${a.singleTotal}</strong><span>Одномандатники</span></div><div class="stat-box"><strong>${a.listTotal}</strong><span>Списочники</span></div><div class="stat-box"><strong>${visible}</strong><span>В текущем фильтре</span></div><div class="stat-box"><strong>${Math.floor(total/2)+1}</strong><span>Для большинства</span></div>`;
+    const records=getSeatRecords();
+    const layout=computeHemicycle(records.length,state.dotDensity);
+    const svg=buildSvgString({exportMode:false,forceBg:"transparent",includeTitle:true,includeLegend:true,includeNumber:true,includeCenterLabel:true,applyHighlight:false,previewHint:true});
+    document.getElementById("viewPreview").innerHTML=svg.replace(/^<\?xml[^>]*>\s*/,"");
+    renderCoalitionEditor(); renderCoalitionList(); renderPartyDetails();
+  }
+
+  function getIndependentPool() {
+    if (state.electionSystem === "proportional") return 0;
+    return state.parties.filter(isIndependentParty).reduce((n,p)=>n+effectiveSeatCount(p),0);
+  }
+
+  function coalitionDraftValues() {
+    const partyIds=[...document.querySelectorAll("#coalitionPartyChecks input:checked")].map(x=>x.value);
+    const selected=state.parties.filter(p=>partyIds.includes(p.id));
+    const current=editingCoalitionId?state.coalitions.find(c=>c.id===editingCoalitionId):null;
+    const pool=getAvailableIndependentPool()+(current?allocatedIndependentCount(current):0);
+    const independentSeats=state.electionSystem==="proportional"?0:Math.max(0,Math.min(pool,Math.floor(Number(document.getElementById("coalitionIndependentCount").value)||0)));
+    const seats=selected.reduce((n,p)=>n+effectiveSeatCount(p),0)+independentSeats;
+    return {partyIds,independentSeats,seats};
+  }
+  function renderCoalitionDraftPreview() {
+    const preview=document.getElementById("coalitionLivePreview"); if(!preview)return;
+    const draft=coalitionDraftValues();
+    if(!draft.partyIds.length && !draft.independentSeats){preview.style.display="none";preview.innerHTML="";return;}
+    preview.style.display="block";
+    const total=getTotalSeats(), majority=Math.floor(total/2)+1, constitutional=Math.ceil(total*2/3);
+    const simpleOk=draft.seats>=majority,constOk=draft.seats>=constitutional;
+    preview.innerHTML=`<div class="draft-title">Текущий состав коалиции</div><div class="draft-seats">${draft.seats} из ${total} мест</div><div class="majority-line ${simpleOk?'majority-yes':'majority-no'}">${simpleOk?'✓':'✕'} Абсолютное большинство (50%+1): ${majority} — ${simpleOk?'уже достигнуто':`не хватает ${majority-draft.seats}`}</div><div class="majority-line ${constOk?'majority-yes':'majority-no'}">${constOk?'✓':'✕'} Конституционное большинство (⅔): ${constitutional} — ${constOk?'уже достигнуто':`не хватает ${constitutional-draft.seats}`}</div>`;
+  }
+  function renderCoalitionEditor(){
+    const box=document.getElementById("coalitionPartyChecks"), current=editingCoalitionId?state.coalitions.find(c=>c.id===editingCoalitionId):null;
+    box.innerHTML=state.parties.filter(p=>!isIndependentParty(p)).map(p=>{const assigned=state.coalitions.some(c=>c.id!==editingCoalitionId&&c.partyIds.includes(p.id));const checked=!!current&&current.partyIds.includes(p.id);return `<label class="coalition-party-option"><input type="checkbox" value="${escapeHtml(p.id)}" ${checked?"checked":""} ${assigned?"disabled":""}><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${normalizeColor(p.color)}"></span><span>${escapeHtml(p.name)}</span><span class="muted-note">${assigned?"уже в другой коалиции":effectiveSeatCount(p)+" мест"}</span></label>`;}).join("");
+    const pool=getAvailableIndependentPool()+(current?allocatedIndependentCount(current):0),input=document.getElementById("coalitionIndependentCount");
+    input.max=pool;input.disabled=state.electionSystem==="proportional"||pool===0;
+    if(!current && !input.dataset.initialized) input.value="0";
+    input.value=state.electionSystem==="proportional"?0:Math.min(Number(input.value)||0,pool);
+    input.dataset.initialized="1";
+    document.getElementById("independentPoolHint").textContent=state.electionSystem==="proportional"?"При пропорциональной системе независимые депутаты не участвуют.":pool?`Доступно независимых депутатов: ${pool}.`:"В составе парламента нет независимых одномандатников.";
+    document.getElementById("coalitionName").value=current?current.name:"";
+    document.getElementById("coalitionRole").value=current?current.role||"opposition":"government";
+    document.getElementById("saveCoalitionButton").textContent=current?"Сохранить изменения":"+ Создать коалицию";
+    document.getElementById("cancelCoalitionEdit").style.display=current?"":"none";
+    renderCoalitionDraftPreview();
+  }
+  function addCoalition(){
+    const name=document.getElementById("coalitionName").value.trim(),draft=coalitionDraftValues();
+    if(!name){showToast("Введите название коалиции");return;}
+    if(!draft.partyIds.length&&!draft.independentSeats){showToast("Выберите хотя бы одну партию или независимых депутатов");return;}
+    const role=document.getElementById("coalitionRole").value||"opposition",majority=Math.floor(getTotalSeats()/2)+1;
+    if(role==="government"&&draft.seats<majority){showToast(`Правящая коалиция должна иметь абсолютное большинство: не менее ${majority} мест. Сейчас ${draft.seats}.`);return;}
+    if(editingCoalitionId){const c=state.coalitions.find(x=>x.id===editingCoalitionId);if(c)Object.assign(c,{name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role});editingCoalitionId=null;}
+    else state.coalitions.push({id:`coalition-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role});
+    document.getElementById("coalitionName").value="";document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";
+    renderParliamentView();showToast("Изменения коалиции сохранены");
+  }
+  function editCoalition(id){editingCoalitionId=id;const c=state.coalitions.find(x=>x.id===id);document.getElementById("coalitionIndependentCount").value=c?allocatedIndependentCount(c):0;renderCoalitionEditor();document.querySelector(".coalition-editor").scrollIntoView({behavior:"smooth",block:"nearest"});}
+  function cancelCoalitionEdit(){editingCoalitionId=null;document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";renderCoalitionEditor();}
+
+  function coalitionSeats(c){
+    const selected=state.parties.filter(p=>c.partyIds.includes(p.id) && !isIndependentParty(p));
+    const partySeats=selected.reduce((n,p)=>n+effectiveSeatCount(p),0);
+    const independentSeats=allocatedIndependentCount(c);
+    return partySeats+independentSeats;
+  }
+  function renderCoalitionList(){
+    const box=document.getElementById("coalitionList");
+    if(!state.coalitions.length){box.innerHTML='<p class="muted-note">Пока коалиции не созданы. Выберите партии и/или независимых депутатов.</p>';return;}
+    const total=getTotalSeats(), majority=Math.floor(total/2)+1, constitutional=Math.ceil(total*2/3);
+    box.innerHTML=state.coalitions.map(c=>{
+      const seats=coalitionSeats(c), names=state.parties.filter(p=>c.partyIds.includes(p.id)&&!isIndependentParty(p)).map(p=>p.name);
+      const simpleOk=seats>=majority, constOk=seats>=constitutional;
+      const role=c.role==="opposition"?"opposition":"government";
+      const roleLabel=role==="opposition"?"Оппозиционная коалиция":simpleOk?"Правящая коалиция":"Не имеет большинства";
+      const independentCount=allocatedIndependentCount(c);
+      return `<div class="coalition-row"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${getCoalitionColor(c)};vertical-align:middle;margin-right:6px"></span><strong>${escapeHtml(c.name)}</strong><span class="coalition-role ${simpleOk && role==="government"?"government":role}">${roleLabel}</span></div><div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="editCoalition('${escapeHtml(c.id)}')">Редактировать</button><button class="btn btn-danger btn-sm" onclick="deleteCoalition('${escapeHtml(c.id)}')">Удалить</button></div></div><div class="coalition-score"><strong>${seats}</strong> из ${total} мест · ${total?((seats/total)*100).toFixed(1):0}%</div><div class="majority-line ${simpleOk?'majority-yes':'majority-no'}">${simpleOk?'✓':'✕'} Абсолютное большинство (50%+1): ${majority} — ${simpleOk?'есть':`не хватает ${majority-seats}`}</div><div class="majority-line ${constOk?'majority-yes':'majority-no'}">${constOk?'✓':'✕'} Конституционное большинство (⅔): ${constitutional} — ${constOk?'есть':`не хватает ${constitutional-seats}`}</div><div class="coalition-members">${names.length?names.map(escapeHtml).join(" · "):"Без партий"}${independentCount>0?` · Независимые одномандатники: ${independentCount}`:""}</div></div>`;
+    }).join("");
+  }
+  function deleteCoalition(id){state.coalitions=state.coalitions.filter(c=>c.id!==id);if(editingCoalitionId===id)cancelCoalitionEdit();renderParliamentView();}
+
+  function renderPartyDetails(){
+    const a=getMandateAllocation();
+    document.getElementById("partyDetails").innerHTML=state.parties.map((p,i)=>{const x=a.parties[i],pct=getTotalSeats()?(x.seats/getTotalSeats()*100).toFixed(1):"0.0";const memberships=state.coalitions.filter(c=>c.partyIds.includes(p.id) || (isIndependentParty(p) && allocatedIndependentCount(c)>0)).map(c=>c.name);return `<div class="party-detail"><span class="party-swatch" style="background:${normalizeColor(p.color)}"></span><div class="party-detail-main"><strong>${escapeHtml(p.name||"Без названия")}</strong><small>${escapeHtml(p.group||"Без группы")} · ${x.seats} мест (${pct}%)</small><small>Одномандатники: ${x.single} · Списочники: ${x.list}</small>${state.electionSystem!=="majoritarian"?`<small>Избирательный порог: ${partyThresholdStatus(p)}</small>`:""}<small>Коалиции: ${memberships.length?memberships.map(escapeHtml).join(", "):"не входит"}</small></div></div>`;}).join("");
+  }
+
+  function downloadViewSvg(transparent=true){
+    const bg=transparent?"transparent":(state.bg==="transparent"?"white":state.bg);
+    const svg=buildSvgString({exportMode:true,forceBg:bg,includeTitle:state.showTitle,includeLegend:state.showLegend,includeNumber:state.showNumber,includeCenterLabel:true,applyHighlight:false,pixelScale:1});
+    const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=buildFilename("svg",transparent);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast("SVG сохранён");
+  }
+
+  function downloadViewPng(transparent=true){
+    downloadPng(transparent,{includeTitle:state.showTitle,includeLegend:state.showLegend,includeNumber:state.showNumber,includeCenterLabel:true,applyHighlight:false});
+  }
+  function downloadViewQuick(ext,mode){
+    const extra={includeTitle:false,includeLegend:mode==="legend",includeNumber:state.showNumber,includeCenterLabel:mode==="legend",applyHighlight:false};
+    if(ext==="png") downloadPng(true,extra); else downloadSvg(true,extra);
+  }
+
+  // =========================================================================
+  // INIT & BINDINGS
+  // =========================================================================
+  const STORAGE_KEY = "parlament_builder_draft_v1_3";
+
+  function saveDraft() {
+    try {
+      const payload = {
+        title: state.title,
+        centerLabel: state.centerLabel,
+        showTitle: state.showTitle,
+        showLegend: state.showLegend,
+        showNumber: state.showNumber,
+        legendSort: state.legendSort,
+        exportHighlight: state.exportHighlight,
+        dotDensity: state.dotDensity,
+        centerColor: state.centerColor,
+        bg: state.bg,
+        allocationBasis: state.allocationBasis,
+        totalSeatsLimit: state.totalSeatsLimit,
+        electionSystem: state.electionSystem,
+        singleMemberPercent: state.singleMemberPercent,
+        electoralThreshold: state.electoralThreshold,
+        colorScheme: state.colorScheme,
+        coalitions: state.coalitions,
+        parties: state.parties
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data.parties) || !data.parties.length) return false;
+      state.title = data.title ?? PRESETS.duma9.title;
+      state.centerLabel = data.centerLabel ?? "";
+      state.showTitle = data.showTitle !== undefined ? !!data.showTitle : true;
+      state.showLegend = data.showLegend !== undefined ? !!data.showLegend : true;
+      state.showNumber = data.showNumber !== undefined ? !!data.showNumber : true;
+      state.legendSort = data.legendSort !== undefined ? !!data.legendSort : true;
+      state.exportHighlight = !!data.exportHighlight;
+      state.dotDensity = Number(data.dotDensity) || 1;
+      state.centerColor = data.centerColor || "auto";
+      state.bg = data.bg || "transparent";
+      state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
+      state.totalSeatsLimit = Math.max(0, Math.min(5000, Math.floor(Number(data.totalSeatsLimit ?? 450) || 450)));
+      state.electionSystem = ["mixed","majoritarian","proportional"].includes(data.electionSystem) ? data.electionSystem : "mixed";
+      state.singleMemberPercent = Math.max(0, Math.min(100, Number(data.singleMemberPercent ?? 50)));
+      state.electoralThreshold = Math.max(0, Math.min(100, Number(data.electoralThreshold ?? 5)));
+      state.colorScheme = data.colorScheme === "coalition" ? "coalition" : "party";
+      state.coalitions = Array.isArray(data.coalitions) ? data.coalitions : [];
+      state.parties = data.parties.map((p, i) => ({
+        ...p,
+        id: p.id || `party-${Date.now()}-${i}`
+      }));
+      state.independentGroups = state.parties.filter(isIndependentParty);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  const SAVED_DRAFTS_KEY = "parlament_saved_drafts_v1";
+
+  function getSavedDrafts() {
+    try { return JSON.parse(localStorage.getItem(SAVED_DRAFTS_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function setSavedDrafts(list) {
+    try { localStorage.setItem(SAVED_DRAFTS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function currentStateSnapshot() {
+    return {
+      title: state.title, centerLabel: state.centerLabel,
+      showTitle: state.showTitle, showLegend: state.showLegend,
+      showNumber: state.showNumber, legendSort: state.legendSort,
+      exportHighlight: state.exportHighlight, dotDensity: state.dotDensity,
+      centerColor: state.centerColor, bg: state.bg,
+      allocationBasis: state.allocationBasis, totalSeatsLimit: state.totalSeatsLimit,
+      electionSystem: state.electionSystem, splitMode: state.splitMode,
+      singleMemberPercent: state.singleMemberPercent, electoralThreshold: state.electoralThreshold,
+      colorScheme: state.colorScheme, coalitions: state.coalitions, parties: state.parties
+    };
+  }
+  function saveNamedDraft(customName) {
+    const defaultName = (state.title.split("\n")[0] || "Черновик").trim();
+    const name = (customName !== undefined ? customName : prompt("Название черновика:", defaultName));
+    if (!name || !name.trim()) return;
+    const list = getSavedDrafts();
+    list.unshift({
+      id: "draft-" + Date.now(),
+      name: name.trim(),
+      savedAt: new Date().toLocaleString("ru-RU"),
+      data: currentStateSnapshot()
+    });
+    setSavedDrafts(list);
+    showToast("Черновик «" + name.trim() + "» сохранён");
+    renderDraftsList();
+  }
+  function saveNamedDraftFromModal() {
+    const inp = document.getElementById("newDraftName");
+    saveNamedDraft(inp ? inp.value : undefined);
+    if (inp) inp.value = "";
+  }
+  function openDraftsModal() {
+    renderDraftsList();
+    document.getElementById("draftsModal").classList.add("open");
+  }
+  function closeDraftsModal() {
+    document.getElementById("draftsModal").classList.remove("open");
+  }
+  function renderDraftsList() {
+    const box = document.getElementById("draftsList");
+    if (!box) return;
+    const list = getSavedDrafts();
+    if (!list.length) {
+      box.innerHTML = '<p class="muted-note">Сохранённых черновиков пока нет.</p>';
+      return;
+    }
+    box.innerHTML = list.map(d => `
+      <div class="draft-item">
+        <div class="draft-item-meta">
+          <strong>${escapeHtml(d.name)}</strong>
+          <small>${escapeHtml(d.savedAt)} • ${d.data?.totalSeatsLimit || 0} мест</small>
+        </div>
+        <div class="draft-item-actions">
+          <button class="btn btn-sm btn-primary" onclick="loadNamedDraft('${escapeHtml(d.id)}')">Открыть</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteNamedDraft('${escapeHtml(d.id)}')">✕</button>
+        </div>
+      </div>
+    `).join("");
+  }
+  function loadNamedDraft(id) {
+    const d = getSavedDrafts().find(x => x.id === id);
+    if (!d || !d.data) return;
+    Object.assign(state, d.data);
+    state.independentGroups = (state.parties || []).filter(isIndependentParty);
+    state.highlightedPartyIndex = null;
+    state.hoveredPartyIndex = null;
+    syncInputsFromState();
+    renderAll();
+    closeDraftsModal();
+    showToast("Открыт черновик «" + d.name + "»");
+  }
+  function deleteNamedDraft(id) {
+    setSavedDrafts(getSavedDrafts().filter(x => x.id !== id));
+    renderDraftsList();
+    showToast("Черновик удалён");
+  }
+
+  function resetDraft() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    loadPreset("duma9");
+    showToast("Черновик сброшен к Госдуме IX");
+  }
+
+  function renderAll() {
+    renderPartiesEditor();
+    renderPreview();
+  }
+
+  function init() {
+    const initParties = cloneParties(PRESETS.duma9.parties.filter(x => !/независим/i.test(x.name || "")).map(x=>({...x,group:x.group||"Фракционные"})));
+    const initAnchor = initParties.find(x => x.name === "Справедливая Россия") || null;
+    state.independentGroups = cloneParties(PRESETS.duma9.parties.filter(x => /независим/i.test(x.name || "")).map(x=>({...x,type:"independent",group:x.group||"Внефракционные",afterPartyId:initAnchor?.id||""})));
+    state.parties = [...initParties];
+    if (initAnchor) {
+      const idx = state.parties.findIndex(x => x.id === initAnchor.id);
+      state.parties.splice(idx + 1, 0, ...state.independentGroups);
+    } else {
+      state.parties.push(...state.independentGroups);
+    }
+    state.exportHighlight = false;
+
+    const dl = document.createElement("datalist");
+    dl.id = "groupList";
+    ["Фракция", "Оппозиция", "Правящая партия", "Региональная партия", "Депутатское объединение"].forEach(g => {
+      const opt = document.createElement("option");
+      opt.value = g;
+      dl.appendChild(opt);
+    });
+    document.body.appendChild(dl);
+
+    syncInputsFromState();
+
+    document.getElementById("inputTitle").addEventListener("input", e => {
+      state.title = e.target.value;
+      schedulePreviewRender();
+    });
+    document.getElementById("chkShowTitle").addEventListener("change", e => {
+      state.showTitle = e.target.checked;
+      renderPreview();
+    });
+    document.getElementById("chkShowLegend").addEventListener("change", e => {
+      state.showLegend = e.target.checked;
+      renderPreview();
+    });
+    document.getElementById("chkShowNumber").addEventListener("change", e => {
+      state.showNumber = e.target.checked;
+      renderPreview();
+    });
+    document.getElementById("chkLegendSort").addEventListener("change", e => {
+      state.legendSort = e.target.checked;
+      renderPreview();
+    });
+    document.getElementById("chkExportHighlight").addEventListener("change", e => {
+      state.exportHighlight = e.target.checked;
+    });
+    document.getElementById("selectDotDensity").addEventListener("change", e => {
+      state.dotDensity = parseFloat(e.target.value);
+      renderPreview();
+    });
+    document.getElementById("selectCenterColor").addEventListener("change", e => {
+      state.centerColor = e.target.value;
+      renderPreview();
+    });
+    document.getElementById("splitMode").addEventListener("change", e => {
+      state.splitMode = e.target.value === "manual" ? "manual" : "auto";
+      if (state.splitMode === "manual") {
+        const a = getMandateAllocation();
+        a.parties.forEach((pa, i) => {
+          if (!isIndependentParty(state.parties[i])) {
+            state.parties[i].singleSeats = pa.single;
+            state.parties[i].listSeats = pa.list;
+          }
+        });
+      }
+      updateElectionControls();
+      renderPartiesEditor();
+      updateElectionHint();
+      renderPreview();
+    });
+    document.getElementById("allocationBasis").addEventListener("change",e=>{state.allocationBasis=e.target.value==="votes"?"votes":"mandates";updateElectionControls();renderPartiesEditor();updateElectionHint();renderPreview();if(document.getElementById("parliamentView").style.display==="block")renderParliamentView();});
+    document.getElementById("inputTotalSeats").addEventListener("input",e=>{
+      const raw=e.target.value.trim();
+      state.totalSeatsLimit=raw===""?0:Math.max(1,Math.min(5000,Math.floor(Number(raw)||1)));
+      if(raw!=="") e.target.value=state.totalSeatsLimit;
+      state.parties.forEach((party,i)=>{const used=state.parties.slice(0,i).reduce((n,p)=>n+seatCount(p),0);if(used+seatCount(party)>state.totalSeatsLimit)party.seats=Math.max(0,state.totalSeatsLimit-used);});
+      const districtQuota=Math.round(state.totalSeatsLimit*Number(state.singleMemberPercent||0)/100);let d=0;
+      state.parties.forEach(p=>{p.districtWins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),Math.max(0,districtQuota-d));d+=p.districtWins;});
+      document.querySelectorAll('#partiesEditor .cell-seats > input:not(.district-wins-input)').forEach((input,i)=>{input.max=remainingSeatCapacity(i);input.value=state.parties[i]?.seats??"";});
+      document.querySelectorAll('#partiesEditor .district-wins-input').forEach((input,i)=>{input.value=state.parties[i]?.districtWins??0;});
+      updateElectionHint();renderPreview();if(document.getElementById("parliamentView").style.display==="block")renderParliamentView();
+    });
+    document.getElementById("electionSystem").addEventListener("change", e => {
+      state.electionSystem=e.target.value; updateElectionControls(); updateElectionHint(); renderPartiesEditor(); renderPreview(); if(document.getElementById("parliamentView").style.display==="block") renderParliamentView();
+    });
+    document.getElementById("singleMemberPercent").addEventListener("input", e => {
+      state.singleMemberPercent=Math.max(0,Math.min(100,Number(e.target.value)||0));
+      const quota=Math.round(getTotalSeats()*state.singleMemberPercent/100);let used=0;
+      state.parties.forEach(p=>{p.districtWins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),Math.max(0,quota-used));used+=p.districtWins;});
+      renderPartiesEditor(); updateElectionHint(); renderPreview();
+    });
+    document.getElementById("electoralThreshold").addEventListener("input", e => {
+      state.electoralThreshold=Math.max(0,Math.min(100,Number(e.target.value)||0)); updateElectionHint(); renderPartiesEditor(); renderPreview();
+      if(document.getElementById("parliamentView").style.display==="block") renderParliamentView();
+    });
+    document.getElementById("viewFilter").addEventListener("change", e => {state.viewFilter=e.target.value;renderParliamentView();});
+    document.getElementById("viewPartyFilter").addEventListener("change", e => {state.viewPartyFilter=e.target.value;state.viewCoalitionFilter="all";renderParliamentView();});
+    document.getElementById("viewCoalitionFilter").addEventListener("change", e => {state.viewCoalitionFilter=e.target.value;state.viewPartyFilter="all";renderParliamentView();});
+    document.getElementById("viewColorScheme").addEventListener("change", e => {state.colorScheme=e.target.value;renderParliamentView();});
+    document.getElementById("coalitionPartyChecks").addEventListener("change", renderCoalitionDraftPreview);
+    document.getElementById("coalitionIndependentCount").addEventListener("input", renderCoalitionDraftPreview);
+
+    document.querySelectorAll("#bgSwitcher button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.bg = btn.dataset.bg;
+        document.querySelectorAll("#bgSwitcher button").forEach(b => b.classList.toggle("active", b === btn));
+        renderPreview();
+      });
+    });
+
+    // Сброс hover при уходе мыши с предпросмотра/окна
+    const previewWrap = document.getElementById("previewWrap");
+    previewWrap.addEventListener("mouseleave", () => {
+      state.hoveredPartyIndex = null;
+      hideTooltip();
+      updatePreviewHighlight();
+    });
+    window.addEventListener("blur", () => {
+      state.hoveredPartyIndex = null;
+      hideTooltip();
+      updatePreviewHighlight();
+    });
+    window.addEventListener("scroll", hideTooltip, true);
+
+    if (loadDraft()) {
+      syncInputsFromState();
+    }
+    renderAll();
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
