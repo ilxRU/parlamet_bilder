@@ -673,7 +673,7 @@
           <input type="number" id="singleMemberPercent" min="0" max="100" step="1" value="50" />
         </label>
         <label class="field" id="electoralThresholdField">Избирательный порог, %
-          <input type="number" id="electoralThreshold" min="0" max="100" step="0.1" value="5" />
+          <input type="number" id="electoralThreshold" min="0" max="100" step="0.01" value="5" />
         </label>
       </div>
       <div class="helper-text" id="electionSystemHint">По умолчанию половина мест избирается по одномандатным округам, половина — по партийным спискам. Доли голосов для проверки порога указываются отдельно в раскрывающемся блоке под списком партий.</div>
@@ -912,17 +912,17 @@
       splitMode: "manual",
     manualSplitTab: "list",
       parties: [
-        { name: "КПРФ", seats: 37, singleSeats: 5, listSeats: 32, voteShare: 13.85, districtWins: 5, color: "#C81010", group: "Фракционные" },
+        { name: "КПРФ", seats: 37, singleSeats: 5, listSeats: 32, voteShare: 13.47, districtWins: 5, color: "#C81010", group: "Фракционные" },
         { name: "Справедливая Россия", seats: 17, singleSeats: 4, listSeats: 13, voteShare: 5.34, districtWins: 4, color: "#F2A900", group: "Фракционные" },
         { name: "Независимые", seats: 4, singleSeats: 4, listSeats: 0, voteShare: "", districtWins: 4, color: "#A3ABB4", group: "Внефракционные" },
-        { name: "Новые люди", seats: 19, singleSeats: 0, listSeats: 19, voteShare: 7.98, districtWins: 0, color: "#3BA9A8", group: "Фракционные" },
+        { name: "Новые люди", seats: 19, singleSeats: 0, listSeats: 19, voteShare: 7.82, districtWins: 0, color: "#3BA9A8", group: "Фракционные" },
         { name: "Единая Россия", seats: 349, singleSeats: 209, listSeats: 140, voteShare: 58.21, districtWins: 209, color: "#1F4E9E", group: "Фракционные" },
-        { name: "Родина", seats: 1, singleSeats: 1, listSeats: 0, voteShare: 0.71, districtWins: 1, color: "#E31818", group: "Внефракционные" },
-        { name: "ЛДПР", seats: 23, singleSeats: 2, listSeats: 21, voteShare: 9.05, districtWins: 2, color: "#3691CE", group: "Фракционные" },
-        { name: "Партия пенсионеров", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.97, districtWins: 0, color: "#F3A9A9", group: "", voteOnly: true },
-        { name: "Зелёные", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.15, districtWins: 0, color: "#15803D", group: "", voteOnly: true },
-        { name: "Коммунисты России", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.84, districtWins: 0, color: "#EF4444", group: "", voteOnly: true },
-        { name: "Партия прямой демократии", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.35, districtWins: 0, color: "#1E3A8A", group: "", voteOnly: true }
+        { name: "Родина", seats: 1, singleSeats: 1, listSeats: 0, voteShare: 0.7, districtWins: 1, color: "#E31818", group: "Внефракционные" },
+        { name: "ЛДПР", seats: 23, singleSeats: 2, listSeats: 21, voteShare: 8.88, districtWins: 2, color: "#3691CE", group: "Фракционные" },
+        { name: "Партия пенсионеров", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.91, districtWins: 0, color: "#F3A9A9", group: "", voteOnly: true },
+        { name: "Зелёные", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 1.13, districtWins: 0, color: "#15803D", group: "", voteOnly: true },
+        { name: "Коммунисты России", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.83, districtWins: 0, color: "#EF4444", group: "", voteOnly: true },
+        { name: "Партия прямой демократии", seats: 0, singleSeats: 0, listSeats: 0, voteShare: 0.34, districtWins: 0, color: "#1E3A8A", group: "", voteOnly: true }
       ]
     },
     eu: {
@@ -2053,12 +2053,12 @@
     if(!box) return;
     const parties=state.parties.filter(p=>!isIndependentParty(p));
     const addRow = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="btn btn-sm" onclick="addPartyToVotes()">+ Добавить партию в голоса</button></div>`;
-    box.innerHTML=addRow+(parties.map(p=>`<label class="vote-share-row"><span>${escapeHtml(p.name||"Без названия")}</span><input type="number" min="0" max="100" step="0.1" value="${p.voteShare ?? ""}" placeholder="% голосов" data-party-id="${escapeHtml(p.id)}"></label>`).join("") || '<p class="muted-note">Добавь партии, чтобы указать результаты голосования.</p>');
+    box.innerHTML=addRow+(parties.map(p=>`<label class="vote-share-row"><span>${escapeHtml(p.name||"Без названия")}</span><input type="number" min="0" max="100" step="0.01" value="${p.voteShare ?? ""}" placeholder="% голосов" data-party-id="${escapeHtml(p.id)}"></label>`).join("") || '<p class="muted-note">Добавь партии, чтобы указать результаты голосования.</p>');
     const updateRemaining=()=>{
       const sum=parties.reduce((n,p)=>n+(p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
       const remaining=100-sum;
       const el=document.getElementById("voteSharesRemaining");
-      if(el){el.textContent=`${Math.max(0,remaining).toFixed(1).replace(/\.0$/,'')}%`;el.classList.toggle("invalid",remaining < -0.0001);}
+      if(el){el.textContent=`${Math.max(0,remaining).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}%`;el.classList.toggle("invalid",remaining < -0.0001);}
     };
     box.querySelectorAll("input[data-party-id]").forEach(input=>input.addEventListener("input",e=>{
       const party=state.parties.find(p=>p.id===e.target.dataset.partyId);
@@ -2069,7 +2069,7 @@
         const others=parties.reduce((n,p)=>n+(p.id===party.id||p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
         const max=Math.max(0,100-others);
         const value=Math.min(max,Math.max(0,Number(raw)||0));
-        party.voteShare=Math.round(value*10)/10;
+        party.voteShare=Math.round(value*100)/100;
         e.target.value=party.voteShare;
       }
       party.voteOnly = effectiveSeatCount(party) === 0;
