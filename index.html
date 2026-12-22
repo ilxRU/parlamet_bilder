@@ -1372,7 +1372,7 @@
         const s=Math.max(0,Math.floor(Number(party.singleSeats)||0));
         const l=Math.max(0,Math.floor(Number(party.listSeats)||0));
         if(isIndependentParty(party)){ p.single=p.seats; p.list=0; }
-        else { p.single=s; p.list=l; p.seats=s+l; }
+        else { p.single=s; p.list=l; p.seats=(s+l)>0 ? (s+l) : p.seats; }
       });
       return {total,singleTotal:parties.reduce((n,p)=>n+p.single,0),listTotal:parties.reduce((n,p)=>n+p.list,0),parties};
     }
@@ -2323,6 +2323,8 @@
       allocationBasis: state.allocationBasis,
       totalSeatsLimit: state.totalSeatsLimit,
       electionSystem: state.electionSystem,
+      splitMode: state.splitMode,
+      manualSplitTab: state.manualSplitTab || "list",
       singleMemberPercent: state.singleMemberPercent,
       electoralThreshold: state.electoralThreshold,
       colorScheme: state.colorScheme,
@@ -2366,6 +2368,8 @@
         state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
         state.totalSeatsLimit = Math.max(1,Math.min(5000,Math.floor(Number(data.totalSeatsLimit ?? data.voteModeTotalSeats ?? data.parties.reduce((n,p)=>n+(Number(p.seats)||0),0) ?? 450)||450)));
         state.electionSystem = ["mixed","majoritarian","proportional"].includes(data.electionSystem) ? data.electionSystem : "mixed";
+        state.splitMode = data.splitMode === "manual" ? "manual" : "auto";
+        state.manualSplitTab = data.manualSplitTab === "single" ? "single" : "list";
         state.singleMemberPercent = Math.max(0, Math.min(100, Number(data.singleMemberPercent ?? 50)));
         state.electoralThreshold = Math.max(0,Math.min(100,Number(data.electoralThreshold ?? 5)));
         state.colorScheme = data.colorScheme === "coalition" ? "coalition" : "party";
@@ -2375,6 +2379,7 @@
           name: p.name || "Партия",
           seats: normalizeSeatsValue(p.seats),
           singleSeats: normalizeSeatsValue(p.singleSeats),
+          listSeats: normalizeSeatsValue(p.listSeats),
           voteShare: p.voteShare === "" || p.voteShare === null || p.voteShare === undefined ? "" : Math.max(0,Math.min(100,Number(p.voteShare)||0)),
           districtWins: Math.max(0,Math.floor(Number(p.districtWins)||0)),
           color: normalizeColor(p.color),
@@ -2595,6 +2600,8 @@
         allocationBasis: state.allocationBasis,
         totalSeatsLimit: state.totalSeatsLimit,
         electionSystem: state.electionSystem,
+        splitMode: state.splitMode,
+        manualSplitTab: state.manualSplitTab || "list",
         singleMemberPercent: state.singleMemberPercent,
         electoralThreshold: state.electoralThreshold,
         colorScheme: state.colorScheme,
@@ -2624,6 +2631,8 @@
       state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
       state.totalSeatsLimit = Math.max(0, Math.min(5000, Math.floor(Number(data.totalSeatsLimit ?? 450) || 450)));
       state.electionSystem = ["mixed","majoritarian","proportional"].includes(data.electionSystem) ? data.electionSystem : "mixed";
+      state.splitMode = data.splitMode === "manual" ? "manual" : "auto";
+      state.manualSplitTab = data.manualSplitTab === "single" ? "single" : "list";
       state.singleMemberPercent = Math.max(0, Math.min(100, Number(data.singleMemberPercent ?? 50)));
       state.electoralThreshold = Math.max(0, Math.min(100, Number(data.electoralThreshold ?? 5)));
       state.colorScheme = data.colorScheme === "coalition" ? "coalition" : "party";
