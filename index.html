@@ -791,6 +791,7 @@
       <div id="independentEditor"></div>
       <button class="btn btn-sm" style="margin:8px 0" onclick="addIndependentGroup()">+ Добавить группу независимых</button>
       <p class="helper-text" id="districtWinsHint" style="display:none">В режиме «По голосам» укажи число выигранных округов для каждой партии. В смешанной системе остальные места распределяются по голосам, в мажоритарной — учитываются только выигранные округа.</p>
+      <p class="muted-note" id="districtWinsPartiesNote" style="display:none">Партии — это одномандатники (число выигранных одномандатных округов).</p>
       <details class="vote-threshold-details">
         <summary>Результаты голосования избирателей</summary>
         <p class="muted-note">от пришедших избирателей</p>
@@ -1194,7 +1195,9 @@
     const field=document.getElementById("singleMemberPercentField");
     if(field) field.style.display=((state.electionSystem||"mixed")==="mixed" && (state.allocationBasis==="votes" || state.splitMode!=="manual")) ? "" : "none";
     const threshold=document.getElementById("electoralThresholdField"); if(threshold) threshold.style.display=state.electionSystem==="majoritarian"?"none":"";
+    const showDistrictMixed = state.allocationBasis==="votes" && state.electionSystem==="mixed";
     const districtHint=document.getElementById("districtWinsHint"); if(districtHint) districtHint.style.display=state.allocationBasis==="votes" && state.electionSystem!=="proportional"?"block":"none";
+    const districtPartiesNote=document.getElementById("districtWinsPartiesNote"); if(districtPartiesNote) districtPartiesNote.style.display=showDistrictMixed?"block":"none";
     const basis=document.getElementById("allocationBasis");
     const votesOption=basis?.querySelector('option[value="votes"]');
     if(votesOption) votesOption.disabled=state.electionSystem==="majoritarian";
