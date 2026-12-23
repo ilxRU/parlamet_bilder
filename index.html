@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.4</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.5</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -916,8 +916,12 @@
       dotDensity: 1,
       centerColor: "auto",
       bg: "transparent",
+      allocationBasis: "mandates",
+      electionSystem: "mixed",
       splitMode: "manual",
-    manualSplitTab: "list",
+      manualSplitTab: "list",
+      singleMemberPercent: 50,
+      electoralThreshold: 5,
       parties: [
         { name: "КПРФ", seats: 37, singleSeats: 5, listSeats: 32, voteShare: 13.47, districtWins: 5, color: "#C81010", group: "Фракционные" },
         { name: "Справедливая Россия", seats: 17, singleSeats: 4, listSeats: 13, voteShare: 5.34, districtWins: 4, color: "#F2A900", group: "Фракционные" },
@@ -935,6 +939,12 @@
     eu: {
       title: "Европейский парламент\nX созыв (2024–2029)",
       centerLabel: "720 депутатов",
+      allocationBasis: "mandates",
+      electionSystem: "proportional",
+      splitMode: "auto",
+      manualSplitTab: "list",
+      singleMemberPercent: 0,
+      electoralThreshold: 5,
       showTitle: true,
       showLegend: true,
       showNumber: true,
@@ -957,6 +967,12 @@
     us: {
       title: "Сенат США\n119-й созыв",
       centerLabel: "100 сенаторов",
+      allocationBasis: "mandates",
+      electionSystem: "majoritarian",
+      splitMode: "auto",
+      manualSplitTab: "list",
+      singleMemberPercent: 100,
+      electoralThreshold: 0,
       showTitle: true,
       showLegend: true,
       showNumber: true,
@@ -973,6 +989,12 @@
     local: {
       title: "Городская Дума\nмуниципального образования",
       centerLabel: "",
+      allocationBasis: "mandates",
+      electionSystem: "mixed",
+      splitMode: "auto",
+      manualSplitTab: "list",
+      singleMemberPercent: 50,
+      electoralThreshold: 5,
       showTitle: true,
       showLegend: true,
       showNumber: true,
@@ -1144,7 +1166,12 @@
     state.dotDensity = p.dotDensity;
     state.centerColor = p.centerColor;
     state.bg = p.bg || "transparent";
+    state.allocationBasis = p.allocationBasis === "votes" ? "votes" : "mandates";
+    state.electionSystem = ["mixed", "majoritarian", "proportional"].includes(p.electionSystem) ? p.electionSystem : "mixed";
     state.splitMode = p.splitMode || "auto";
+    state.manualSplitTab = p.manualSplitTab === "single" ? "single" : "list";
+    state.singleMemberPercent = p.singleMemberPercent !== undefined ? Math.max(0, Math.min(100, Number(p.singleMemberPercent))) : 50;
+    state.electoralThreshold = p.electoralThreshold !== undefined ? Math.max(0, Math.min(100, Number(p.electoralThreshold))) : 5;
 
     // Полностью сбрасываем старые независимые группы и партии из черновика
     state.parties = [];
