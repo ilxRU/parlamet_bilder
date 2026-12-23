@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.5</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.6</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -792,11 +792,13 @@
       </div>
       <div class="votes-district-banner" id="districtWinsPartiesNote" style="display:none">Распределение по одномандатным округам (число выигранных округов для каждой партии)</div>
       <div id="partiesEditor"></div>
-      <div class="divider"></div>
-      <div class="card-title" style="margin-top:10px">Независимые депутаты <small>Отдельно от партий</small></div>
-      <p class="muted-note">Укажи число независимых депутатов, их условную группу и место в порядке зала. Можно добавить несколько групп.</p>
-      <div id="independentEditor"></div>
-      <button class="btn btn-sm" style="margin:8px 0" onclick="addIndependentGroup()">+ Добавить группу независимых</button>
+      <div id="independentSection">
+        <div class="divider"></div>
+        <div class="card-title" style="margin-top:10px">Независимые депутаты <small>Отдельно от партий</small></div>
+        <p class="muted-note">Укажи число независимых депутатов, их условную группу и место в порядке зала. Можно добавить несколько групп.</p>
+        <div id="independentEditor"></div>
+        <button class="btn btn-sm" style="margin:8px 0" onclick="addIndependentGroup()">+ Добавить группу независимых</button>
+      </div>
       <p class="helper-text" id="districtWinsHint" style="display:none">В режиме «По голосам» укажи число выигранных округов для каждой партии. В смешанной системе остальные места распределяются по голосам, в мажоритарной — учитываются только выигранные округа.</p>
       <details class="vote-threshold-details">
         <summary>Результаты голосования избирателей</summary>
@@ -1128,7 +1130,7 @@
     const singleQuota = Math.round(total * pct / 100);
     const listQuota = Math.max(0, total - singleQuota);
     if (tab === "single") {
-      const usedSingle = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))), 0);
+      const usedSingle = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : (isIndependentParty(p) ? seatCount(p) : Math.max(0, Math.floor(Number(p.singleSeats) || 0)))), 0);
       return Math.min(totalRem, Math.max(0, singleQuota - usedSingle));
     }
     const usedList = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
@@ -1239,6 +1241,7 @@
     const voteDetails=document.querySelector(".vote-threshold-details");
     if(voteDetails) voteDetails.style.display=state.allocationBasis==="votes"?"block":"none";
     const totalInput=document.getElementById("inputTotalSeats"); if(totalInput && document.activeElement!==totalInput) totalInput.value=state.totalSeatsLimit>0?state.totalSeatsLimit:"";
+    const indSec=document.getElementById("independentSection"); if(indSec) indSec.style.display=state.electionSystem==="proportional"?"none":"";
   }
 
   function syncInputsFromState() {
@@ -1921,8 +1924,9 @@
         const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
         const singleQuota = Math.round(total * pct / 100);
         const listQuota = Math.max(0, total - singleQuota);
-        const usedList = state.parties.reduce((sum, p) => sum + Math.max(0, Math.floor(Number(p.listSeats) || 0)), 0);
-        const usedSingle = state.parties.reduce((sum, p) => sum + Math.max(0, Math.floor(Number(p.singleSeats) || 0)), 0);
+        const indSeats = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? seatCount(p) : 0), 0);
+        const usedList = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
+        const usedSingle = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))) + (isIndependentParty(p) ? seatCount(p) : 0), 0);
         const rem = tab === "single" ? Math.max(0, singleQuota - usedSingle) : Math.max(0, listQuota - usedList);
         const label = tab === "single" ? "Осталось свободных мест (одномандатники)" : "Осталось свободных мест (списочники)";
         remBar.className = "remaining-seats-bar" + (rem === 0 ? " done" : "");
@@ -2199,7 +2203,7 @@
     box.innerHTML=state.independentGroups.map(g=>`<div class="party-row" style="grid-template-columns:42px 34px minmax(110px,1.2fr) 72px minmax(95px,1fr) minmax(115px,1fr) 30px;align-items:center">
       <span class="muted-note">Незав.</span><input type="color" value="${normalizeColor(g.color)}" aria-label="Цвет независимой группы">
       <input type="text" value="${escapeHtml(g.name||"")}" placeholder="Например, независимые левые" aria-label="Название группы">
-      <input type="number" min="0" max="${getTotalSeats()}" value="${g.seats??""}" placeholder="Число" aria-label="Число мест">
+      <input type="number" min="0" max="${(state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual") ? remainingSplitCapacity(state.parties.indexOf(g), "single") : remainingSeatCapacity(state.parties.indexOf(g))}" value="${g.seats??""}" placeholder="Число" aria-label="Число мест">
       <input type="text" value="${escapeHtml(g.group||"")}" placeholder="Подпись / группа" title="Произвольная подпись для легенды" list="groupList" aria-label="Группа в легенде">
       <select aria-label="Расположение после партии"><option value="">В конце списка</option>${parties.map(p=>`<option value="${escapeHtml(p.id)}" ${g.afterPartyId===p.id?"selected":""}>После: ${escapeHtml(p.name)}</option>`).join("")}</select>
       <button class="btn btn-danger btn-icon btn-sm" title="Удалить группу">✕</button></div>`).join("") || '<p class="muted-note">Группы независимых пока не добавлены.</p>';
@@ -2207,7 +2211,37 @@
       const g=state.independentGroups[i], inputs=row.querySelectorAll('input'), sel=row.querySelector('select'), del=row.querySelector('button');
       inputs[0].addEventListener('input',e=>{g.color=e.target.value;schedulePreviewRender();});
       inputs[1].addEventListener('input',e=>{g.name=e.target.value;schedulePreviewRender();});
-      inputs[2].addEventListener('input',e=>{const n=e.target.value.trim();g.seats=n===""?"":Math.min(remainingSeatCapacity(state.parties.indexOf(g)),Math.max(0,Math.floor(Number(n)||0)));e.target.value=g.seats;schedulePreviewRender();});
+      inputs[2].addEventListener('input',e=>{
+        const idx = state.parties.indexOf(g);
+        const n = e.target.value.trim();
+        const maxCap = (state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual")
+          ? remainingSplitCapacity(idx, "single")
+          : remainingSeatCapacity(idx);
+        g.seats = n==="" ? "" : Math.min(maxCap, Math.max(0, Math.floor(Number(n)||0)));
+        e.target.value = g.seats;
+        const remBar = document.getElementById("remainingSeatsBar");
+        if (remBar) {
+          const total = getTotalSeats();
+          const showManualBar = state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual";
+          if (showManualBar) {
+            const tab = state.manualSplitTab === "single" ? "single" : "list";
+            const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
+            const singleQuota = Math.round(total * pct / 100);
+            const listQuota = Math.max(0, total - singleQuota);
+            const usedList = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
+            const usedSingle = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))) + (isIndependentParty(p) ? seatCount(p) : 0), 0);
+            const rem = tab === "single" ? Math.max(0, singleQuota - usedSingle) : Math.max(0, listQuota - usedList);
+            const label = tab === "single" ? "Осталось свободных мест (одномандатники)" : "Осталось свободных мест (списочники)";
+            remBar.className = "remaining-seats-bar" + (rem === 0 ? " done" : "");
+            remBar.innerHTML = `<span>${label}:</span><strong>${rem}</strong>`;
+          } else {
+            const rem = remainingSeatCapacity(-1);
+            remBar.className = "remaining-seats-bar" + (rem === 0 ? " done" : "");
+            remBar.innerHTML = `<span>Осталось свободных мест:</span><strong>${rem}</strong>`;
+          }
+        }
+        schedulePreviewRender();
+      });
       inputs[3].addEventListener('input',e=>{g.group=e.target.value;schedulePreviewRender();});
       sel.addEventListener('change',e=>moveIndependentGroup(g.id,e.target.value));
       del.addEventListener('click',()=>{state.independentGroups=state.independentGroups.filter(x=>x.id!==g.id);state.parties=state.parties.filter(x=>x.id!==g.id);renderPartiesEditor();renderPreview();});
