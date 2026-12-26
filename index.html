@@ -869,6 +869,13 @@
           <label class="field">Статус коалиции
             <select id="coalitionRole"><option value="government">Правящая коалиция</option><option value="opposition">Оппозиционная коалиция</option></select>
           </label>
+          <label class="field">Цвет коалиции (по умолчанию — из партий)
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="coalitionColor" type="color" value="#64748b" style="width:48px;height:38px;padding:2px;border-radius:8px;background:#0b111e;border:1px solid var(--border);cursor:pointer" />
+              <button type="button" class="btn btn-sm" id="coalitionColorAutoBtn" onclick="resetCoalitionCustomColor()">Авто (из партий)</button>
+              <span class="muted-note" id="coalitionColorModeNote">Авто</span>
+            </div>
+          </label>
           <div class="helper-text">Отметьте партии и укажите, сколько независимых депутатов присоединяется:</div>
           <div id="coalitionPartyChecks"></div>
           <label class="field">Независимые депутаты в коалиции<input id="coalitionIndependentCount" type="number" min="0" step="1" value="0" /></label>
@@ -1218,6 +1225,11 @@
     state.highlightedPartyIndex = null;
     state.hoveredPartyIndex = null;
 
+    activeDraftId = null;
+    lastSavedSnapshotJson = null;
+    draftDirty = false;
+    try { localStorage.removeItem(ACTIVE_DRAFT_ID_KEY); } catch (e) {}
+    updateSaveChangesButton();
     syncInputsFromState();
     renderAll();
     showToast("Загружен пресет");
@@ -1500,6 +1512,9 @@
     return "#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("");
   }
   function getCoalitionColor(coalition) {
+    if (coalition && coalition.customColor && /^#[0-9a-fA-F]{6}$/.test(coalition.customColor)) {
+      return normalizeColor(coalition.customColor);
+    }
     const members=state.parties.filter(p=>coalition.partyIds.includes(p.id)).map(p=>({color:p.color,weight:effectiveSeatCount(p)}));
     const range=coalitionIndependentRange(coalition);
     if(range.count>0){
@@ -2598,6 +2613,34 @@
     return state.parties.filter(isIndependentParty).reduce((n,p)=>n+effectiveSeatCount(p),0);
   }
 
+  let coalitionDraftCustomColor = null;
+  function computeMixedCoalitionColor(partyIds, independentSeats) {
+    const members = state.parties.filter(p => partyIds.includes(p.id)).map(p => ({color:p.color, weight:effectiveSeatCount(p)}));
+    if (independentSeats > 0) {
+      const indParty = state.parties.find(isIndependentParty);
+      if (indParty) members.push({color:indParty.color, weight:independentSeats});
+    }
+    return mixPartyColors(members);
+  }
+  function syncCoalitionColorInput(partyIds, independentSeats) {
+    const inp = document.getElementById("coalitionColor");
+    const note = document.getElementById("coalitionColorModeNote");
+    if (!inp) return;
+    const autoColor = computeMixedCoalitionColor(partyIds, independentSeats);
+    if (coalitionDraftCustomColor) {
+      inp.value = normalizeColor(coalitionDraftCustomColor);
+      if (note) note.textContent = "Свой цвет";
+    } else {
+      inp.value = normalizeColor(autoColor);
+      if (note) note.textContent = "Авто";
+    }
+  }
+  function resetCoalitionCustomColor() {
+    coalitionDraftCustomColor = null;
+    const draft = coalitionDraftValues();
+    syncCoalitionColorInput(draft.partyIds, draft.independentSeats);
+    renderCoalitionDraftPreview();
+  }
   function coalitionDraftValues() {
     const partyIds=[...document.querySelectorAll("#coalitionPartyChecks input:checked")].map(x=>x.value);
     const selected=state.parties.filter(p=>partyIds.includes(p.id));
@@ -2605,7 +2648,7 @@
     const pool=getAvailableIndependentPool()+(current?allocatedIndependentCount(current):0);
     const independentSeats=state.electionSystem==="proportional"?0:Math.max(0,Math.min(pool,Math.floor(Number(document.getElementById("coalitionIndependentCount").value)||0)));
     const seats=selected.reduce((n,p)=>n+effectiveSeatCount(p),0)+independentSeats;
-    return {partyIds,independentSeats,seats};
+    return {partyIds,independentSeats,seats,customColor:coalitionDraftCustomColor};
   }
   function renderCoalitionDraftPreview() {
     const preview=document.getElementById("coalitionLivePreview"); if(!preview)return;
@@ -2627,6 +2670,10 @@
     document.getElementById("independentPoolHint").textContent=state.electionSystem==="proportional"?"При пропорциональной системе независимые депутаты не участвуют.":pool?`Доступно независимых депутатов: ${pool}.`:"В составе парламента нет независимых одномандатников.";
     document.getElementById("coalitionName").value=current?current.name:"";
     document.getElementById("coalitionRole").value=current?current.role||"opposition":"government";
+    coalitionDraftCustomColor = current && current.customColor ? normalizeColor(current.customColor) : null;
+    const initPartyIds = current ? current.partyIds : [];
+    const initInd = current ? allocatedIndependentCount(current) : 0;
+    syncCoalitionColorInput(initPartyIds, initInd);
     document.getElementById("saveCoalitionButton").textContent=current?"Сохранить изменения":"+ Создать коалицию";
     document.getElementById("cancelCoalitionEdit").style.display=current?"":"none";
     renderCoalitionDraftPreview();
@@ -2637,13 +2684,14 @@
     if(!draft.partyIds.length&&!draft.independentSeats){showToast("Выберите хотя бы одну партию или независимых депутатов");return;}
     const role=document.getElementById("coalitionRole").value||"opposition",majority=Math.floor(getTotalSeats()/2)+1;
     if(role==="government"&&draft.seats<majority){showToast(`Правящая коалиция должна иметь абсолютное большинство: не менее ${majority} мест. Сейчас ${draft.seats}.`);return;}
-    if(editingCoalitionId){const c=state.coalitions.find(x=>x.id===editingCoalitionId);if(c)Object.assign(c,{name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role});editingCoalitionId=null;}
-    else state.coalitions.push({id:`coalition-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role});
+    if(editingCoalitionId){const c=state.coalitions.find(x=>x.id===editingCoalitionId);if(c)Object.assign(c,{name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role,customColor:draft.customColor||null});editingCoalitionId=null;}
+    else state.coalitions.push({id:`coalition-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role,customColor:draft.customColor||null});
+    coalitionDraftCustomColor=null;
     document.getElementById("coalitionName").value="";document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";
     renderParliamentView();showToast("Изменения коалиции сохранены");
   }
   function editCoalition(id){editingCoalitionId=id;const c=state.coalitions.find(x=>x.id===id);document.getElementById("coalitionIndependentCount").value=c?allocatedIndependentCount(c):0;renderCoalitionEditor();document.querySelector(".coalition-editor").scrollIntoView({behavior:"smooth",block:"nearest"});}
-  function cancelCoalitionEdit(){editingCoalitionId=null;document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";renderCoalitionEditor();}
+  function cancelCoalitionEdit(){editingCoalitionId=null;coalitionDraftCustomColor=null;document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";renderCoalitionEditor();}
 
   function coalitionSeats(c){
     const selected=state.parties.filter(p=>c.partyIds.includes(p.id) && !isIndependentParty(p));
@@ -3017,8 +3065,21 @@
     document.getElementById("viewPartyFilter").addEventListener("change", e => {state.viewPartyFilter=e.target.value;state.viewCoalitionFilter="all";renderParliamentView();});
     document.getElementById("viewCoalitionFilter").addEventListener("change", e => {state.viewCoalitionFilter=e.target.value;state.viewPartyFilter="all";renderParliamentView();});
     document.getElementById("viewColorScheme").addEventListener("change", e => {state.colorScheme=e.target.value;renderParliamentView();});
-    document.getElementById("coalitionPartyChecks").addEventListener("change", renderCoalitionDraftPreview);
-    document.getElementById("coalitionIndependentCount").addEventListener("input", renderCoalitionDraftPreview);
+    document.getElementById("coalitionPartyChecks").addEventListener("change", () => {
+      const draft = coalitionDraftValues();
+      syncCoalitionColorInput(draft.partyIds, draft.independentSeats);
+      renderCoalitionDraftPreview();
+    });
+    document.getElementById("coalitionIndependentCount").addEventListener("input", () => {
+      const draft = coalitionDraftValues();
+      syncCoalitionColorInput(draft.partyIds, draft.independentSeats);
+      renderCoalitionDraftPreview();
+    });
+    document.getElementById("coalitionColor").addEventListener("input", e => {
+      coalitionDraftCustomColor = normalizeColor(e.target.value);
+      const note = document.getElementById("coalitionColorModeNote");
+      if (note) note.textContent = "Свой цвет";
+    });
 
     document.querySelectorAll("#bgSwitcher button").forEach(btn => {
       btn.addEventListener("click", () => {
