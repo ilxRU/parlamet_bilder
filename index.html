@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.6</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.7</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -575,6 +575,7 @@
       <button class="btn btn-sm" onclick="exportJson()">Сохранить JSON</button>
       <button class="btn btn-sm" onclick="triggerJsonImport()">Загрузить JSON</button>
       <button class="btn btn-sm btn-danger" onclick="resetDraft()">Сбросить черновик</button>
+      <button class="btn btn-sm btn-primary" id="saveDraftChangesBtn" onclick="saveCurrentDraftChanges()" style="display:none">Сохранить изменения</button>
       <input type="file" id="jsonFileInput" accept=".json" style="display:none" />
     </div>
   </div>
@@ -2714,6 +2715,7 @@
         parties: state.parties
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      markDraftDirtyIfChanged();
     } catch (e) {}
   }
 
@@ -2754,6 +2756,50 @@
   }
 
   const SAVED_DRAFTS_KEY = "parlament_saved_drafts_v1";
+  const ACTIVE_DRAFT_ID_KEY = "parlament_active_draft_id_v1";
+  let activeDraftId = null;
+  let draftDirty = false;
+  let lastSavedSnapshotJson = null;
+
+  function updateSaveChangesButton() {
+    const btn = document.getElementById("saveDraftChangesBtn");
+    if (!btn) return;
+    const show = !!(activeDraftId && draftDirty);
+    btn.style.display = show ? "inline-flex" : "none";
+  }
+
+  function markDraftDirtyIfChanged() {
+    if (!activeDraftId) return;
+    const snap = JSON.stringify(currentStateSnapshot());
+    if (lastSavedSnapshotJson === null) {
+      const d = getSavedDrafts().find(x => x.id === activeDraftId);
+      lastSavedSnapshotJson = d ? JSON.stringify(d.data) : snap;
+    }
+    draftDirty = snap !== lastSavedSnapshotJson;
+    updateSaveChangesButton();
+  }
+
+  function saveCurrentDraftChanges() {
+    if (!activeDraftId) return;
+    const list = getSavedDrafts();
+    const idx = list.findIndex(x => x.id === activeDraftId);
+    if (idx === -1) {
+      activeDraftId = null;
+      draftDirty = false;
+      try { localStorage.removeItem(ACTIVE_DRAFT_ID_KEY); } catch (e) {}
+      updateSaveChangesButton();
+      return;
+    }
+    const snap = currentStateSnapshot();
+    list[idx].data = snap;
+    list[idx].savedAt = new Date().toLocaleString("ru-RU");
+    setSavedDrafts(list);
+    lastSavedSnapshotJson = JSON.stringify(snap);
+    draftDirty = false;
+    updateSaveChangesButton();
+    renderDraftsList();
+    showToast("Изменения сохранены в «" + list[idx].name + "»");
+  }
 
   function getSavedDrafts() {
     try { return JSON.parse(localStorage.getItem(SAVED_DRAFTS_KEY) || "[]"); }
@@ -2780,13 +2826,20 @@
     const name = (customName !== undefined ? customName : prompt("Название черновика:", defaultName));
     if (!name || !name.trim()) return;
     const list = getSavedDrafts();
+    const snap = currentStateSnapshot();
+    const newId = "draft-" + Date.now();
     list.unshift({
-      id: "draft-" + Date.now(),
+      id: newId,
       name: name.trim(),
       savedAt: new Date().toLocaleString("ru-RU"),
-      data: currentStateSnapshot()
+      data: snap
     });
     setSavedDrafts(list);
+    activeDraftId = newId;
+    lastSavedSnapshotJson = JSON.stringify(snap);
+    draftDirty = false;
+    try { localStorage.setItem(ACTIVE_DRAFT_ID_KEY, activeDraftId); } catch (e) {}
+    updateSaveChangesButton();
     showToast("Черновик «" + name.trim() + "» сохранён");
     renderDraftsList();
   }
@@ -2830,6 +2883,11 @@
     state.independentGroups = (state.parties || []).filter(isIndependentParty);
     state.highlightedPartyIndex = null;
     state.hoveredPartyIndex = null;
+    activeDraftId = d.id;
+    lastSavedSnapshotJson = JSON.stringify(d.data);
+    draftDirty = false;
+    try { localStorage.setItem(ACTIVE_DRAFT_ID_KEY, activeDraftId); } catch (e) {}
+    updateSaveChangesButton();
     syncInputsFromState();
     renderAll();
     closeDraftsModal();
@@ -2837,6 +2895,13 @@
   }
   function deleteNamedDraft(id) {
     setSavedDrafts(getSavedDrafts().filter(x => x.id !== id));
+    if (activeDraftId === id) {
+      activeDraftId = null;
+      lastSavedSnapshotJson = null;
+      draftDirty = false;
+      try { localStorage.removeItem(ACTIVE_DRAFT_ID_KEY); } catch (e) {}
+      updateSaveChangesButton();
+    }
     renderDraftsList();
     showToast("Черновик удалён");
   }
@@ -2978,8 +3043,20 @@
     window.addEventListener("scroll", hideTooltip, true);
 
     if (loadDraft()) {
+      try {
+        const savedActiveId = localStorage.getItem(ACTIVE_DRAFT_ID_KEY);
+        if (savedActiveId) {
+          const found = getSavedDrafts().find(x => x.id === savedActiveId);
+          if (found) {
+            activeDraftId = found.id;
+            lastSavedSnapshotJson = JSON.stringify(found.data);
+            draftDirty = JSON.stringify(currentStateSnapshot()) !== lastSavedSnapshotJson;
+          }
+        }
+      } catch (e) {}
       syncInputsFromState();
     }
+    updateSaveChangesButton();
     renderAll();
   }
 
