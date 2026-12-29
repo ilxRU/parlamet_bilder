@@ -2150,8 +2150,16 @@
     } else {
       name = "Новая партия";
     }
-    if (state.parties.some(p=>!isIndependentParty(p)&&p.name.toLowerCase()===name.toLowerCase())) {
-      showToast("Эта партия уже есть в списке");
+    const existingVote = state.parties.find(p=>!isIndependentParty(p)&&p.name.toLowerCase()===name.toLowerCase());
+    if (existingVote) {
+      if (existingVote.voteOnly) {
+        showToast("Эта партия уже есть в результатах голосования");
+        return;
+      }
+      existingVote.voteShare = existingVote.voteShare === "" ? 0 : existingVote.voteShare;
+      renderPartiesEditor();
+      renderPreview();
+      showToast("Партия добавлена в результаты голосования");
       return;
     }
     state.parties.push({
@@ -2219,7 +2227,25 @@
   function addPartyFromCatalog() {
     const select=document.getElementById("partyCatalog"); if(!select || !select.value) return;
     const [name,color]=select.value.split("|");
-    if(state.parties.some(p=>!isIndependentParty(p)&&p.name.toLowerCase()===name.toLowerCase())){showToast("Эта партия уже добавлена");return;}
+    const existing = state.parties.find(p => !isIndependentParty(p) && p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      if (state.allocationBasis === "mandates" && existing.voteOnly && seatCount(existing) === 0) {
+        existing.voteOnly = false;
+        existing.color = normalizeColor(color || existing.color);
+        renderPartiesEditor();
+        renderPreview();
+        showToast("Партия добавлена в список мандатов");
+        return;
+      }
+      if (state.allocationBasis === "votes" && existing.voteOnly) {
+        showToast("Эта партия уже есть в результатах голосования");
+        return;
+      }
+      if (state.allocationBasis === "mandates" && !existing.voteOnly) {
+        showToast("Эта партия уже добавлена");
+        return;
+      }
+    }
     createParty(name,color);
   }
   function addCustomParty() {
