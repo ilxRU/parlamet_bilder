@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.7</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.8</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -678,6 +678,12 @@
         </label>
         <label class="field" id="singleMemberPercentField">Одномандатники, %
           <input type="number" id="singleMemberPercent" min="0" max="100" step="1" value="50" />
+        </label>
+        <label class="field" id="singleMemberSeatsCountField">Одномандатники, мест
+          <input type="number" id="singleMemberSeatsCount" min="0" max="5000" step="1" value="225" />
+        </label>
+        <label class="field" id="listSeatsCountField">Списочники, мест
+          <input type="number" id="listSeatsCount" min="0" max="5000" step="1" value="225" />
         </label>
         <label class="field" id="electoralThresholdField">Избирательный порог, %
           <input type="number" id="electoralThreshold" min="0" max="100" step="0.01" value="5" />
@@ -1047,6 +1053,8 @@
     electionSystem: "mixed",
     splitMode: "manual",
     singleMemberPercent: 50,
+    singleMemberSeatsCount: 225,
+    listSeatsCount: 225,
     electoralThreshold: 5,
     viewFilter: "all",
     viewPartyFilter: "all",
@@ -1130,13 +1138,51 @@
     return state.parties.reduce((sum, p) => sum + seatCount(p), 0);
   }
 
+  function resetMixedQuotaDefault(total) {
+    total = Math.max(0, Math.floor(Number(total) || 0));
+    const half = Math.floor(total / 2);
+    if (total % 2 === 0) {
+      state.singleMemberSeatsCount = half;
+      state.listSeatsCount = half;
+    } else if (Math.random() < 0.5) {
+      state.singleMemberSeatsCount = half + 1;
+      state.listSeatsCount = half;
+    } else {
+      state.singleMemberSeatsCount = half;
+      state.listSeatsCount = half + 1;
+    }
+    state.singleMemberPercent = total > 0 ? Math.round((state.singleMemberSeatsCount / total) * 10000) / 100 : 50;
+  }
+
+  function getSingleQuota() {
+    const total = getTotalSeats();
+    if ((state.electionSystem || "mixed") === "majoritarian") return total;
+    if ((state.electionSystem || "mixed") === "proportional") return 0;
+    if (state.allocationBasis === "votes" || state.splitMode === "manual") {
+      if (state.singleMemberSeatsCount === null || state.singleMemberSeatsCount === undefined || state.singleMemberSeatsCount === "") {
+        resetMixedQuotaDefault(total);
+      }
+      const s = Math.max(0, Math.min(total, Math.floor(Number(state.singleMemberSeatsCount) || 0)));
+      const l = Math.max(0, Math.min(total, Math.floor(Number(state.listSeatsCount) || 0)));
+      if (s + l !== total) {
+        return Math.min(total, s);
+      }
+      return s;
+    }
+    const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
+    return Math.round(total * pct / 100);
+  }
+
+  function getListQuota() {
+    return Math.max(0, getTotalSeats() - getSingleQuota());
+  }
+
   function remainingSplitCapacity(exceptIndex, tab) {
     const total = getTotalSeats();
     const totalRem = remainingSeatCapacity(exceptIndex);
     if ((state.electionSystem || "mixed") !== "mixed") return totalRem;
-    const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
-    const singleQuota = Math.round(total * pct / 100);
-    const listQuota = Math.max(0, total - singleQuota);
+    const singleQuota = getSingleQuota();
+    const listQuota = getListQuota();
     if (tab === "single") {
       const usedSingle = state.parties.reduce((sum, p, i) => sum + (i === exceptIndex ? 0 : (isIndependentParty(p) ? seatCount(p) : Math.max(0, Math.floor(Number(p.singleSeats) || 0)))), 0);
       return Math.min(totalRem, Math.max(0, singleQuota - usedSingle));
@@ -1218,6 +1264,7 @@
     }
 
     state.totalSeatsLimit = key === "local" ? 0 : (state.parties.reduce((sum, party) => sum + seatCount(party), 0) || 450);
+    resetMixedQuotaDefault(state.totalSeatsLimit);
     state.coalitions = [];
     state.viewFilter = "all";
     state.viewPartyFilter = "all";
@@ -1240,8 +1287,21 @@
     if(splitField) splitField.style.display=((state.electionSystem||"mixed")==="mixed" && state.allocationBasis==="mandates") ? "" : "none";
     const splitSel=document.getElementById("splitMode");
     if(splitSel) splitSel.value=state.splitMode||"auto";
+    const isMixed = (state.electionSystem||"mixed")==="mixed";
+    const useManualCounts = isMixed && (state.allocationBasis==="votes" || state.splitMode==="manual");
     const field=document.getElementById("singleMemberPercentField");
-    if(field) field.style.display=((state.electionSystem||"mixed")==="mixed" && (state.allocationBasis==="votes" || state.splitMode!=="manual")) ? "" : "none";
+    if(field) field.style.display=(isMixed && !useManualCounts) ? "" : "none";
+    const sField=document.getElementById("singleMemberSeatsCountField");
+    const lField=document.getElementById("listSeatsCountField");
+    if(sField) sField.style.display=useManualCounts ? "" : "none";
+    if(lField) lField.style.display=useManualCounts ? "" : "none";
+    if(useManualCounts) {
+      const sq = getSingleQuota(), lq = getListQuota();
+      const sInp=document.getElementById("singleMemberSeatsCount");
+      const lInp=document.getElementById("listSeatsCount");
+      if(sInp && document.activeElement!==sInp) { sInp.max = getTotalSeats(); sInp.value = sq; }
+      if(lInp && document.activeElement!==lInp) { lInp.max = getTotalSeats(); lInp.value = lq; }
+    }
     const threshold=document.getElementById("electoralThresholdField"); if(threshold) threshold.style.display=state.electionSystem==="majoritarian"?"none":"";
     const showDistrictMixed = state.allocationBasis==="votes" && state.electionSystem==="mixed";
     const districtHint=document.getElementById("districtWinsHint"); if(districtHint) districtHint.style.display=state.allocationBasis==="votes" && state.electionSystem!=="proportional"?"block":"none";
@@ -1401,7 +1461,7 @@
         parties.forEach(p=>p.list=p.seats);
       } else {
         const independentCount=Math.min(target,parties.reduce((n,p)=>n+(isIndependentParty(state.parties[p.idx])?p.seats:0),0));
-        const districtQuota=Math.min(target,Math.max(independentCount,Math.round(target*Math.max(0,Math.min(100,Number(state.singleMemberPercent??50)))/100)));
+        const districtQuota=Math.min(target,Math.max(independentCount,getSingleQuota()));
         let districtLeft=districtQuota-independentCount;
         state.parties.forEach((p,i)=>{if(isIndependentParty(p))return;const wins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),districtLeft); parties[i].single=wins; parties[i].seats=wins; districtLeft-=wins;});
         const listQuota=target-districtQuota;
@@ -1923,9 +1983,8 @@
     const showManualBar = state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual";
     if (showManualBar) {
       const tab = state.manualSplitTab === "single" ? "single" : "list";
-      const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
-      const singleQuota = Math.round(total * pct / 100);
-      const listQuota = Math.max(0, total - singleQuota);
+      const singleQuota = getSingleQuota();
+      const listQuota = getListQuota();
       const usedList = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
       const usedSingle = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))) + (isIndependentParty(p) ? seatCount(p) : 0), 0);
       const rem = tab === "single" ? Math.max(0, singleQuota - usedSingle) : Math.max(0, listQuota - usedList);
@@ -1961,9 +2020,8 @@
       remBar.id = "remainingSeatsBar";
       if (showManualBar) {
         const tab = state.manualSplitTab === "single" ? "single" : "list";
-        const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
-        const singleQuota = Math.round(total * pct / 100);
-        const listQuota = Math.max(0, total - singleQuota);
+        const singleQuota = getSingleQuota();
+        const listQuota = getListQuota();
         const indSeats = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? seatCount(p) : 0), 0);
         const usedList = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
         const usedSingle = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))) + (isIndependentParty(p) ? seatCount(p) : 0), 0);
@@ -2103,7 +2161,7 @@
 
       const districtInput=row.querySelector('.district-wins-input');
       if(districtInput) districtInput.addEventListener("input",e=>{
-        const quota=Math.round(getTotalSeats()*Math.max(0,Math.min(100,Number(state.singleMemberPercent??50)))/100);
+        const quota=getSingleQuota();
         const others=state.parties.reduce((sum,party,i)=>sum+(i===idx?0:Math.max(0,Math.floor(Number(party.districtWins)||0))),0);
         const value=Math.min(Math.max(0,Math.floor(Number(e.target.value)||0)),Math.max(0,quota-others));
         state.parties[idx].districtWins=value; e.target.value=value;
@@ -2296,9 +2354,8 @@
           const showManualBar = state.allocationBasis==="mandates" && state.electionSystem==="mixed" && state.splitMode==="manual";
           if (showManualBar) {
             const tab = state.manualSplitTab === "single" ? "single" : "list";
-            const pct = Math.max(0, Math.min(100, Number(state.singleMemberPercent ?? 50)));
-            const singleQuota = Math.round(total * pct / 100);
-            const listQuota = Math.max(0, total - singleQuota);
+            const singleQuota = getSingleQuota();
+            const listQuota = getListQuota();
             const usedList = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.listSeats) || 0))), 0);
             const usedSingle = state.parties.reduce((sum, p) => sum + (isIndependentParty(p) ? 0 : Math.max(0, Math.floor(Number(p.singleSeats) || 0))) + (isIndependentParty(p) ? seatCount(p) : 0), 0);
             const rem = tab === "single" ? Math.max(0, singleQuota - usedSingle) : Math.max(0, listQuota - usedList);
@@ -2502,6 +2559,8 @@
       splitMode: state.splitMode,
       manualSplitTab: state.manualSplitTab || "list",
       singleMemberPercent: state.singleMemberPercent,
+      singleMemberSeatsCount: state.singleMemberSeatsCount,
+      listSeatsCount: state.listSeatsCount,
       electoralThreshold: state.electoralThreshold,
       colorScheme: state.colorScheme,
       coalitions: state.coalitions,
@@ -2603,7 +2662,7 @@
     const belowLabel=state.electionSystem!=="majoritarian" && below.length ? ` Ниже порога ${state.electoralThreshold}%: ${below.map(p=>p.name||"Без названия").join(", ")}.` : "";
     const noVoteData=state.allocationBasis==="votes" && state.electionSystem!=="majoritarian" && !state.parties.some(p=>!isIndependentParty(p)&&Number(p.voteShare)>0);
     const voteWarning=noVoteData?" Укажи доли голосов в блоке «Результаты голосования», иначе списочные мандаты не распределятся.":"";
-    el.textContent = state.electionSystem==="majoritarian" ? `Все ${a.total} мест — одномандатные округа. Избирательный порог в этой системе не применяется.${state.allocationBasis==="votes"?" Введите число выигранных округов у каждой партии.":""}` : state.electionSystem==="proportional" ? `${state.allocationBasis==="votes"?`Всего мест: ${state.totalSeatsLimit}. Места распределяются пропорционально голосам партий, преодолевших порог ${state.electoralThreshold}%.`:`К спискам допускаются партии, набравшие не менее ${state.electoralThreshold}%.`}${excludedIndependent ? ` Независимые (${excludedIndependent}) исключены: в пропорциональной системе они не получают мандаты.` : ""}${belowLabel}${voteWarning}` : state.allocationBasis==="votes" ? `Смешанная система: ${Math.round(getTotalSeats()*state.singleMemberPercent/100)} мест отведено округам, ${getTotalSeats()-Math.round(getTotalSeats()*state.singleMemberPercent/100)} — партийным спискам. Победы по округам вводятся отдельно, списочная часть распределяется по голосам. Порог: ${state.electoralThreshold}%.${belowLabel}${voteWarning}` : `Одномандатники: ${a.singleTotal} (${state.singleMemberPercent}%${a.singleTotal>Math.round(a.total*state.singleMemberPercent/100)?", увеличено из-за независимых/закреплённых/не прошедших порог мест":""}). Списочники: ${a.listTotal}. Порог: ${state.electoralThreshold}%.${belowLabel} В смешанной системе партии ниже порога получают только одномандатные места.`+voteWarning;
+    el.textContent = state.electionSystem==="majoritarian" ? `Все ${a.total} мест — одномандатные округа. Избирательный порог в этой системе не применяется.${state.allocationBasis==="votes"?" Введите число выигранных округов у каждой партии.":""}` : state.electionSystem==="proportional" ? `${state.allocationBasis==="votes"?`Всего мест: ${state.totalSeatsLimit}. Места распределяются пропорционально голосам партий, преодолевших порог ${state.electoralThreshold}%.`:`К спискам допускаются партии, набравшие не менее ${state.electoralThreshold}%.`}${excludedIndependent ? ` Независимые (${excludedIndependent}) исключены: в пропорциональной системе они не получают мандаты.` : ""}${belowLabel}${voteWarning}` : state.allocationBasis==="votes" ? `Смешанная система: ${getSingleQuota()} мест отведено округам, ${getListQuota()} — партийным спискам. Победы по округам вводятся отдельно, списочная часть распределяется по голосам. Порог: ${state.electoralThreshold}%.${belowLabel}${voteWarning}` : `Одномандатники: ${a.singleTotal} (${state.singleMemberPercent}%${a.singleTotal>Math.round(a.total*state.singleMemberPercent/100)?", увеличено из-за независимых/закреплённых/не прошедших порог мест":""}). Списочники: ${a.listTotal}. Порог: ${state.electoralThreshold}%.${belowLabel} В смешанной системе партии ниже порога получают только одномандатные места.`+voteWarning;
   }
 
   function formParliament() {
@@ -2612,7 +2671,7 @@
       const sum=voteParties.reduce((n,p)=>n+(p.voteShare===""||p.voteShare===undefined?0:Number(p.voteShare)||0),0);
       if(sum < 92 - 0.001 || sum > 100 + 0.001){showToast(`Нужно распределить от 92% до 100% голосов (остаток считается недействительными бюллетенями). Сейчас указано ${sum.toFixed(1)}%`);return;}
       if(state.electionSystem==="mixed"){
-        const districtQuota=Math.round(getTotalSeats()*state.singleMemberPercent/100);
+        const districtQuota=getSingleQuota();
         const wins=state.parties.reduce((n,p)=>n+Math.max(0,Math.floor(Number(p.districtWins)||0)),0);
         if(wins>districtQuota){showToast(`По округам можно распределить не более ${districtQuota} мандатов`);return;}
       }
@@ -2621,11 +2680,11 @@
       showToast(`Распредели все ${getTotalSeats()} мандатов. Сейчас назначено ${getAllocatedSeats()}.`);return;
     }
     if(state.allocationBasis==="votes" && state.electionSystem==="mixed"){
-      const districtQuota=Math.round(getTotalSeats()*state.singleMemberPercent/100);
+      const districtQuota=getSingleQuota();
       const wins=state.parties.reduce((n,p)=>n+Math.max(0,Math.floor(Number(p.districtWins)||0)),0);
       if(wins!==districtQuota){showToast(`По округам нужно распределить ровно ${districtQuota} мандатов. Сейчас указано ${wins}.`);return;}
     }
-    const listQuota=state.electionSystem==="mixed" ? getTotalSeats()-Math.round(getTotalSeats()*state.singleMemberPercent/100) : getTotalSeats();
+    const listQuota=state.electionSystem==="mixed" ? getListQuota() : getTotalSeats();
     if(state.allocationBasis==="votes" && (state.electionSystem==="proportional" || listQuota>0) && !state.parties.some(p=>!isIndependentParty(p)&&partyPassedThreshold(p)&&Number(p.voteShare)>0)){
       showToast("Нет партий, преодолевших избирательный порог для распределения списочных мандатов");return;
     }
@@ -2812,6 +2871,8 @@
         splitMode: state.splitMode,
         manualSplitTab: state.manualSplitTab || "list",
         singleMemberPercent: state.singleMemberPercent,
+      singleMemberSeatsCount: state.singleMemberSeatsCount,
+      listSeatsCount: state.listSeatsCount,
         electoralThreshold: state.electoralThreshold,
         colorScheme: state.colorScheme,
         coalitions: state.coalitions,
@@ -2920,7 +2981,9 @@
       centerColor: state.centerColor, bg: state.bg,
       allocationBasis: state.allocationBasis, totalSeatsLimit: state.totalSeatsLimit,
       electionSystem: state.electionSystem, splitMode: state.splitMode,
-      singleMemberPercent: state.singleMemberPercent, electoralThreshold: state.electoralThreshold,
+      singleMemberPercent: state.singleMemberPercent,
+      singleMemberSeatsCount: state.singleMemberSeatsCount,
+      listSeatsCount: state.listSeatsCount, electoralThreshold: state.electoralThreshold,
       colorScheme: state.colorScheme, coalitions: state.coalitions, parties: state.parties
     };
   }
@@ -3096,8 +3159,10 @@
       const raw=e.target.value.trim();
       state.totalSeatsLimit=raw===""?0:Math.max(1,Math.min(5000,Math.floor(Number(raw)||1)));
       if(raw!=="") e.target.value=state.totalSeatsLimit;
+      resetMixedQuotaDefault(state.totalSeatsLimit);
+      updateElectionControls();
       state.parties.forEach((party,i)=>{const used=state.parties.slice(0,i).reduce((n,p)=>n+seatCount(p),0);if(used+seatCount(party)>state.totalSeatsLimit)party.seats=Math.max(0,state.totalSeatsLimit-used);});
-      const districtQuota=Math.round(state.totalSeatsLimit*Number(state.singleMemberPercent||0)/100);let d=0;
+      const districtQuota=getSingleQuota();let d=0;
       state.parties.forEach(p=>{p.districtWins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),Math.max(0,districtQuota-d));d+=p.districtWins;});
       document.querySelectorAll('#partiesEditor .cell-seats > input:not(.district-wins-input)').forEach((input,i)=>{input.max=remainingSeatCapacity(i);input.value=state.parties[i]?.seats??"";});
       document.querySelectorAll('#partiesEditor .district-wins-input').forEach((input,i)=>{input.value=state.parties[i]?.districtWins??0;});
@@ -3108,8 +3173,34 @@
     });
     document.getElementById("singleMemberPercent").addEventListener("input", e => {
       state.singleMemberPercent=Math.max(0,Math.min(100,Number(e.target.value)||0));
-      const quota=Math.round(getTotalSeats()*state.singleMemberPercent/100);let used=0;
+      const quota=getSingleQuota();let used=0;
       state.parties.forEach(p=>{p.districtWins=Math.min(Math.max(0,Math.floor(Number(p.districtWins)||0)),Math.max(0,quota-used));used+=p.districtWins;});
+      renderPartiesEditor(); updateElectionHint(); renderPreview();
+    });
+    document.getElementById("singleMemberSeatsCount").addEventListener("input", e => {
+      const total = getTotalSeats();
+      const val = Math.max(0, Math.min(total, Math.floor(Number(e.target.value) || 0)));
+      state.singleMemberSeatsCount = val;
+      state.listSeatsCount = Math.max(0, total - val);
+      state.singleMemberPercent = total > 0 ? Math.round((val / total) * 10000) / 100 : 50;
+      if (Number(e.target.value) !== val) e.target.value = val;
+      const lInp = document.getElementById("listSeatsCount");
+      if (lInp) lInp.value = state.listSeatsCount;
+      let used = 0;
+      state.parties.forEach(p => { p.districtWins = Math.min(Math.max(0, Math.floor(Number(p.districtWins) || 0)), Math.max(0, val - used)); used += p.districtWins; });
+      renderPartiesEditor(); updateElectionHint(); renderPreview();
+    });
+    document.getElementById("listSeatsCount").addEventListener("input", e => {
+      const total = getTotalSeats();
+      const val = Math.max(0, Math.min(total, Math.floor(Number(e.target.value) || 0)));
+      state.listSeatsCount = val;
+      state.singleMemberSeatsCount = Math.max(0, total - val);
+      state.singleMemberPercent = total > 0 ? Math.round((state.singleMemberSeatsCount / total) * 10000) / 100 : 50;
+      if (Number(e.target.value) !== val) e.target.value = val;
+      const sInp = document.getElementById("singleMemberSeatsCount");
+      if (sInp) sInp.value = state.singleMemberSeatsCount;
+      let used = 0;
+      state.parties.forEach(p => { p.districtWins = Math.min(Math.max(0, Math.floor(Number(p.districtWins) || 0)), Math.max(0, state.singleMemberSeatsCount - used)); used += p.districtWins; });
       renderPartiesEditor(); updateElectionHint(); renderPreview();
     });
     document.getElementById("electoralThreshold").addEventListener("input", e => {
