@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.9</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.10</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -701,12 +701,13 @@
 
       <div class="divider"></div>
 
-      <div class="grid-2">
+      <div class="grid-2" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
         <label class="field">
           Размер кружков
           <select id="selectDotDensity">
             <option value="0.86">Компактные</option>
-            <option value="1" selected>Стандартные</option>
+            <option value="0.93" selected>Википедический</option>
+            <option value="1">Стандартные</option>
             <option value="1.12">Крупные</option>
           </select>
         </label>
@@ -716,6 +717,14 @@
             <option value="auto" selected>Авто (чёрный на светлом / белый на тёмном)</option>
             <option value="#000000">Чёрный</option>
             <option value="#ffffff">Белый</option>
+          </select>
+        </label>
+        <label class="field">
+          Расположение числа
+          <select id="selectCenterPos">
+            <option value="center">Центр</option>
+            <option value="low" selected>Ниже (как в Википедии)</option>
+            <option value="top">Верх</option>
           </select>
         </label>
       </div>
@@ -932,8 +941,9 @@
       showLegend: true,
       showNumber: true,
       legendSort: true,
-      dotDensity: 1,
+      dotDensity: 0.93,
       centerColor: "auto",
+    centerPos: "low",
       bg: "transparent",
       allocationBasis: "mandates",
       electionSystem: "mixed",
@@ -968,7 +978,7 @@
       showLegend: true,
       showNumber: true,
       legendSort: true,
-      dotDensity: 1,
+      dotDensity: 0.93,
       centerColor: "auto",
       bg: "transparent",
       parties: [
@@ -1018,7 +1028,7 @@
       showLegend: true,
       showNumber: true,
       legendSort: true,
-      dotDensity: 1,
+      dotDensity: 0.93,
       centerColor: "auto",
       bg: "transparent",
       parties: [
@@ -1044,7 +1054,7 @@
     showNumber: true,
     legendSort: true,
     exportHighlight: false,
-    dotDensity: 1,
+    dotDensity: 0.93,
     centerColor: "auto",
     bg: "transparent",
     parties: [],
@@ -1330,6 +1340,7 @@
     document.getElementById("chkExportHighlight").checked = !!state.exportHighlight;
     document.getElementById("selectDotDensity").value = String(state.dotDensity);
     document.getElementById("selectCenterColor").value = state.centerColor;
+    const cpEl = document.getElementById("selectCenterPos"); if (cpEl) cpEl.value = state.centerPos || "low";
     const basis=document.getElementById("allocationBasis"); if(basis) basis.value=state.allocationBasis||"mandates";
     const sys = document.getElementById("electionSystem");
     const pct = document.getElementById("singleMemberPercent");
@@ -1738,7 +1749,8 @@
     if (includeNumber && totalSeats > 0) {
       const numStr = String(totalSeats);
       const fontSize = numStr.length >= 4 ? 56 : 78;
-      const numY = hemiTop + cy - 60;
+      const posOffset = state.centerPos === "center" ? 60 : state.centerPos === "top" ? 102 : 22;
+      const numY = hemiTop + cy - posOffset;
       parts.push(`<text x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="800">${numStr}</text>`);
 
     }
@@ -2577,6 +2589,7 @@
       exportHighlight: state.exportHighlight,
       dotDensity: state.dotDensity,
       centerColor: state.centerColor,
+      centerPos: state.centerPos,
       bg: state.bg,
       allocationBasis: state.allocationBasis,
       totalSeatsLimit: state.totalSeatsLimit,
@@ -2624,6 +2637,8 @@
         state.exportHighlight = data.exportHighlight !== undefined ? !!data.exportHighlight : false;
         state.dotDensity = Number(data.dotDensity) || 1;
         state.centerColor = data.centerColor || "auto";
+      state.centerPos = ["center","low","top"].includes(data.centerPos) ? data.centerPos : "low";
+        state.centerPos = ["center","low","top"].includes(data.centerPos) ? data.centerPos : "low";
         state.bg = data.bg || "transparent";
         state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
         state.totalSeatsLimit = Math.max(1,Math.min(5000,Math.floor(Number(data.totalSeatsLimit ?? data.voteModeTotalSeats ?? data.parties.reduce((n,p)=>n+(Number(p.seats)||0),0) ?? 450)||450)));
@@ -2889,6 +2904,7 @@
         exportHighlight: state.exportHighlight,
         dotDensity: state.dotDensity,
         centerColor: state.centerColor,
+      centerPos: state.centerPos,
         bg: state.bg,
         allocationBasis: state.allocationBasis,
         totalSeatsLimit: state.totalSeatsLimit,
@@ -2923,6 +2939,7 @@
       state.exportHighlight = !!data.exportHighlight;
       state.dotDensity = Number(data.dotDensity) || 1;
       state.centerColor = data.centerColor || "auto";
+      state.centerPos = ["center","low","top"].includes(data.centerPos) ? data.centerPos : "low";
       state.bg = data.bg || "transparent";
       state.allocationBasis = data.allocationBasis === "votes" ? "votes" : "mandates";
       state.totalSeatsLimit = Math.max(0, Math.min(5000, Math.floor(Number(data.totalSeatsLimit ?? 450) || 450)));
@@ -3162,6 +3179,10 @@
     });
     document.getElementById("selectCenterColor").addEventListener("change", e => {
       state.centerColor = e.target.value;
+      renderPreview();
+    });
+    document.getElementById("selectCenterPos").addEventListener("change", e => {
+      state.centerPos = e.target.value;
       renderPreview();
     });
     document.getElementById("splitMode").addEventListener("change", e => {
