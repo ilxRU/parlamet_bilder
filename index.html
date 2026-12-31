@@ -560,7 +560,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.8</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.9</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -824,7 +824,10 @@
 <section class="view-screen" id="parliamentView">
   <div class="view-toolbar">
     <div><div class="card-title" style="margin:0">Сформированный парламент</div><div class="muted-note" id="viewSubtitle"></div></div>
-    <button class="btn" onclick="returnToEditor()">← Вернуться к редактору</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-primary" id="saveDraftChangesViewBtn" onclick="saveCurrentDraftChanges()" style="display:none">Сохранить изменения</button>
+      <button class="btn" onclick="returnToEditor()">← Вернуться к редактору</button>
+    </div>
   </div>
   <div class="view-grid">
     <div>
@@ -1669,10 +1672,28 @@
     const hemiH = cy + 20;
     const hemiBottom = hemiTop + hemiH;
 
+  function wrapSvgText(text, maxChars = 48) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = "";
+    words.forEach(word => {
+      const next = current ? current + " " + word : word;
+      if (next.length > maxChars && current) {
+        lines.push(current);
+        current = word;
+      } else {
+        current = next;
+      }
+    });
+    if (current) lines.push(current);
+    return lines.length ? lines : [""];
+  }
+
     const legendItems = buildLegendData();
     const columnHeight = groups => groups.reduce((h, g) => h + 30 + g.items.length * 29 + 6, 18) + 10;
     const partyLegendHeight = columnHeight(legendItems.partyGroups);
-    const coalitionLegendHeight = 18 + (legendItems.coalitionItems.length ? 30 + legendItems.coalitionItems.length * 43 : 0) + 10;
+    const coalitionDetailLines = legendItems.coalitionItems.map(item => item.detail ? wrapSvgText(item.detail, 48) : []);
+    const coalitionLegendHeight = 18 + (legendItems.coalitionItems.length ? 30 + legendItems.coalitionItems.reduce((h, item, idx) => h + 25 + coalitionDetailLines[idx].length * 14 + (coalitionDetailLines[idx].length ? 6 : 0), 0) : 0) + 10;
     const legendHeight = includeLegend && (legendItems.partyGroups.length || legendItems.coalitionItems.length)
       ? Math.max(partyLegendHeight, coalitionLegendHeight) : 0;
     const totalH = hemiBottom + (legendHeight ? legendHeight + 20 : 20);
@@ -1768,14 +1789,18 @@
       if (legendItems.coalitionItems.length) {
         parts.push(`<text x="${rightX}" y="${yTop + 16}" fill="${legendTextColor}" font-size="14" font-weight="800">Коалиции</text>`);
         let rightY = yTop + 30;
-        legendItems.coalitionItems.forEach(item => {
+        legendItems.coalitionItems.forEach((item, idx) => {
           parts.push(`<rect x="${rightX}" y="${rightY - 1}" width="19" height="19" rx="3" fill="${normalizeColor(item.color)}" stroke="${legendMuted}" stroke-opacity="0.5" stroke-width="1"/>`);
           parts.push(`<text x="${rightX + 28}" y="${rightY + 13}" fill="${legendTextColor}" font-size="${rightFont}" font-weight="700">${escapeXml(item.name)} (${item.seats})</text>`);
           parts.push(`<text x="${W - 36}" y="${rightY + 13}" text-anchor="end" fill="${item.status === "Правящая" ? "#16a34a" : item.status === "Оппозиционная" ? "#dc2626" : legendMuted}" font-size="${rightFont}" font-weight="800">${escapeXml(item.status)}</text>`);
           rightY += 25;
-          if (item.detail) {
-            parts.push(`<text x="${rightX + 28}" y="${rightY + 10}" fill="${legendMuted}" font-size="10.5">${escapeXml(item.detail)}</text>`);
-            rightY += 18;
+          const lines = coalitionDetailLines[idx] || [];
+          if (lines.length) {
+            lines.forEach(line => {
+              parts.push(`<text x="${rightX + 28}" y="${rightY + 10}" fill="${legendMuted}" font-size="10.5">${escapeXml(line)}</text>`);
+              rightY += 14;
+            });
+            rightY += 6;
           }
         });
       }
@@ -2802,7 +2827,7 @@
     else state.coalitions.push({id:`coalition-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,name,partyIds:draft.partyIds,independentSeats:draft.independentSeats,role,customColor:draft.customColor||null});
     coalitionDraftCustomColor=null;
     document.getElementById("coalitionName").value="";document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";
-    renderParliamentView();showToast("Изменения коалиции сохранены");
+    saveDraft();renderParliamentView();showToast("Изменения коалиции сохранены");
   }
   function editCoalition(id){editingCoalitionId=id;const c=state.coalitions.find(x=>x.id===id);document.getElementById("coalitionIndependentCount").value=c?allocatedIndependentCount(c):0;renderCoalitionEditor();document.querySelector(".coalition-editor").scrollIntoView({behavior:"smooth",block:"nearest"});}
   function cancelCoalitionEdit(){editingCoalitionId=null;coalitionDraftCustomColor=null;document.getElementById("coalitionIndependentCount").value="0";document.getElementById("coalitionIndependentCount").dataset.initialized="";renderCoalitionEditor();}
@@ -2826,7 +2851,7 @@
       return `<div class="coalition-row"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div><span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${getCoalitionColor(c)};vertical-align:middle;margin-right:6px"></span><strong>${escapeHtml(c.name)}</strong><span class="coalition-role ${simpleOk && role==="government"?"government":role}">${roleLabel}</span></div><div style="display:flex;gap:6px"><button class="btn btn-sm" onclick="editCoalition('${escapeHtml(c.id)}')">Редактировать</button><button class="btn btn-danger btn-sm" onclick="deleteCoalition('${escapeHtml(c.id)}')">Удалить</button></div></div><div class="coalition-score"><strong>${seats}</strong> из ${total} мест · ${total?((seats/total)*100).toFixed(1):0}%</div><div class="majority-line ${simpleOk?'majority-yes':'majority-no'}">${simpleOk?'✓':'✕'} Абсолютное большинство (50%+1): ${majority} — ${simpleOk?'есть':`не хватает ${majority-seats}`}</div><div class="majority-line ${constOk?'majority-yes':'majority-no'}">${constOk?'✓':'✕'} Конституционное большинство (⅔): ${constitutional} — ${constOk?'есть':`не хватает ${constitutional-seats}`}</div><div class="coalition-members">${names.length?names.map(escapeHtml).join(" · "):"Без партий"}${independentCount>0?` · Независимые одномандатники: ${independentCount}`:""}</div></div>`;
     }).join("");
   }
-  function deleteCoalition(id){state.coalitions=state.coalitions.filter(c=>c.id!==id);if(editingCoalitionId===id)cancelCoalitionEdit();renderParliamentView();}
+  function deleteCoalition(id){state.coalitions=state.coalitions.filter(c=>c.id!==id);if(editingCoalitionId===id)cancelCoalitionEdit();saveDraft();renderParliamentView();}
 
   function renderPartyDetails(){
     const a=getMandateAllocation();
@@ -2926,10 +2951,11 @@
   let lastSavedSnapshotJson = null;
 
   function updateSaveChangesButton() {
-    const btn = document.getElementById("saveDraftChangesBtn");
-    if (!btn) return;
     const show = !!(activeDraftId && draftDirty);
-    btn.style.display = show ? "inline-flex" : "none";
+    const btn = document.getElementById("saveDraftChangesBtn");
+    if (btn) btn.style.display = show ? "inline-flex" : "none";
+    const viewBtn = document.getElementById("saveDraftChangesViewBtn");
+    if (viewBtn) viewBtn.style.display = show ? "inline-flex" : "none";
   }
 
   function markDraftDirtyIfChanged() {
