@@ -620,7 +620,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.4.0</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.4.1</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -1787,7 +1787,9 @@
     parts.push(`<?xml version="1.0" encoding="UTF-8"?>`);
     parts.push(`<svg xmlns="${ns}" viewBox="0 0 ${W} ${totalH}" width="${outW}" height="${outH}">`);
     parts.push(`<style>
-      text { font-family: "Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif; }
+      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+      .center-num { font-family: "Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif; }
+      .legend-text, .coalition-text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
       .seat { cursor: pointer; }
     </style>`);
 
@@ -1810,7 +1812,7 @@
       const fontSize = numStr.length >= 4 ? 72 : 96;
       const posOffset = state.centerPos === "center" ? 56 : state.centerPos === "top" ? 112 : -4;
       const numY = hemiTop + cy - posOffset;
-      parts.push(`<text x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="700" font-family="Liberation Sans, DejaVu Sans, Arial, Helvetica, sans-serif">${numStr}</text>`);
+      parts.push(`<text class="center-num" x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="800">${numStr}</text>`);
 
     }
 
@@ -1846,29 +1848,29 @@
       let leftY = yTop;
       legendItems.partyGroups.forEach(group => {
         const groupTitle = group.name + (group.totalSeats > 0 ? ` (${group.totalSeats})` : "");
-        parts.push(`<text x="${leftX}" y="${leftY + 16}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="800">${escapeXml(groupTitle)}</text>`);
+        parts.push(`<text class="legend-text" x="${leftX}" y="${leftY + 16}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="800">${escapeXml(groupTitle)}</text>`);
         leftY += 28;
         group.items.forEach(item => {
           const itemText = (item.name || "") + (item.seats > 0 ? ` (${item.seats})` : "");
           parts.push(`<rect x="${leftX}" y="${leftY - 1}" width="18" height="18" rx="2" fill="${normalizeColor(item.color)}" stroke="${legendMuted}" stroke-opacity="0.45" stroke-width="1"/>`);
-          parts.push(`<text x="${leftX + 27}" y="${leftY + 13}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="500">${escapeXml(itemText)}</text>`);
+          parts.push(`<text class="legend-text" x="${leftX + 27}" y="${leftY + 13}" fill="${legendTextColor}" font-size="${leftFont}" font-weight="500">${escapeXml(itemText)}</text>`);
           leftY += 27;
         });
         leftY += 6;
       });
 
       if (legendItems.coalitionItems.length) {
-        parts.push(`<text x="${rightX}" y="${yTop + 16}" fill="${legendTextColor}" font-size="14" font-weight="800">Коалиции</text>`);
+        parts.push(`<text class="coalition-text" x="${rightX}" y="${yTop + 16}" fill="${legendTextColor}" font-size="14" font-weight="800">Коалиции</text>`);
         let rightY = yTop + 30;
         legendItems.coalitionItems.forEach((item, idx) => {
           parts.push(`<rect x="${rightX}" y="${rightY - 1}" width="19" height="19" rx="3" fill="${normalizeColor(item.color)}" stroke="${legendMuted}" stroke-opacity="0.5" stroke-width="1"/>`);
-          parts.push(`<text x="${rightX + 28}" y="${rightY + 13}" fill="${legendTextColor}" font-size="${rightFont}" font-weight="700">${escapeXml(item.name)} (${item.seats})</text>`);
-          parts.push(`<text x="${W - 36}" y="${rightY + 13}" text-anchor="end" fill="${item.status === "Правящая" ? "#16a34a" : item.status === "Оппозиционная" ? "#dc2626" : legendMuted}" font-size="${rightFont}" font-weight="800">${escapeXml(item.status)}</text>`);
+          parts.push(`<text class="coalition-text" x="${rightX + 28}" y="${rightY + 13}" fill="${legendTextColor}" font-size="${rightFont}" font-weight="700">${escapeXml(item.name)} (${item.seats})</text>`);
+          parts.push(`<text class="coalition-text" x="${W - 36}" y="${rightY + 13}" text-anchor="end" fill="${item.status === "Правящая" ? "#16a34a" : item.status === "Оппозиционная" ? "#dc2626" : legendMuted}" font-size="${rightFont}" font-weight="800">${escapeXml(item.status)}</text>`);
           rightY += 25;
           const lines = coalitionDetailLines[idx] || [];
           if (lines.length) {
             lines.forEach(line => {
-              parts.push(`<text x="${rightX + 28}" y="${rightY + 10}" fill="${legendMuted}" font-size="10.5">${escapeXml(line)}</text>`);
+              parts.push(`<text class="coalition-text" x="${rightX + 28}" y="${rightY + 10}" fill="${legendMuted}" font-size="10.5">${escapeXml(line)}</text>`);
               rightY += 14;
             });
             rightY += 6;
