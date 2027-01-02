@@ -505,6 +505,16 @@
         max-height: 90vh;
         padding: 14px;
       }
+      #independentEditor .party-row {
+        grid-template-columns: 32px 1fr 72px 30px !important;
+        gap: 6px;
+      }
+      #independentEditor .party-row > span.muted-note {
+        display: none;
+      }
+      #independentEditor .party-row > select {
+        grid-column: 1 / -1;
+      }
     }
 
     .helper-text {
@@ -620,7 +630,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.4.1</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.4.2</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
