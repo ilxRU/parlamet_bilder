@@ -428,12 +428,62 @@
       line-height: 1;
       min-width: 20px;
     }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+    header {
+      position: relative;
+    }
+    .presets-bar {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .presets-bar::-webkit-scrollbar { display: none; }
+    main, .view-screen, .card, .grid-2, .view-grid {
+      min-width: 0;
+      max-width: 100%;
+    }
     @media (max-width: 640px) {
+      header { padding: 10px 12px; }
+      .brand h1 { font-size: 16px; }
+      main, .view-screen { padding: 12px 12px 72px; gap: 12px; }
+      .card { padding: 12px; border-radius: 12px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .preview-wrap {
+        min-height: 240px;
+        padding: 8px;
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y pinch-zoom;
+      }
+      .preview-wrap svg {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+      }
+      .download-bar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .download-bar .btn {
+        justify-content: center;
+        white-space: normal;
+        text-align: center;
+        font-size: 11px;
+        padding: 8px 8px;
+      }
       .party-row {
-        grid-template-columns: 24px 30px 1fr 88px 58px 32px;
+        grid-template-columns: 24px 30px 1fr 76px 30px;
         grid-template-areas:
-          "ord col name name name del"
-          ".   .   seats grp grp grp";
+          "ord col name name del"
+          ".   .   seats grp grp";
       }
       .party-row .cell-ord { grid-area: ord; }
       .party-row .cell-col { grid-area: col; }
@@ -444,6 +494,16 @@
       .party-row input[type="color"] {
         width: 28px;
         height: 28px;
+      }
+      .party-add-tools {
+        grid-template-columns: 1fr !important;
+      }
+      .party-add-tools input[type="text"] {
+        grid-column: auto !important;
+      }
+      .drafts-modal {
+        max-height: 90vh;
+        padding: 14px;
       }
     }
 
@@ -560,7 +620,7 @@
     <div class="brand">
       <div class="brand-icon">◔</div>
       <div>
-        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.3.10</span></h1>
+        <h1>Построй парламент <span style="font-size:12px;font-weight:700;color:var(--gold-light);background:rgba(217,119,6,0.16);border:1px solid rgba(217,119,6,0.4);padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:6px">v1.4.0</span></h1>
         <p>Конструктор парламентских схем • Экспорт в PNG (прозрачный) и SVG</p>
       </div>
     </div>
@@ -1727,7 +1787,7 @@
     parts.push(`<?xml version="1.0" encoding="UTF-8"?>`);
     parts.push(`<svg xmlns="${ns}" viewBox="0 0 ${W} ${totalH}" width="${outW}" height="${outH}">`);
     parts.push(`<style>
-      text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+      text { font-family: "Liberation Sans", "DejaVu Sans", Arial, Helvetica, sans-serif; }
       .seat { cursor: pointer; }
     </style>`);
 
@@ -1744,13 +1804,13 @@
       });
     }
 
-    // Center number + label
+    // Center number + label (Wikipedia-style: slightly larger, lower near baseline)
     if (includeNumber && totalSeats > 0) {
       const numStr = String(totalSeats);
-      const fontSize = numStr.length >= 4 ? 56 : 78;
-      const posOffset = state.centerPos === "center" ? 60 : state.centerPos === "top" ? 102 : 22;
+      const fontSize = numStr.length >= 4 ? 72 : 96;
+      const posOffset = state.centerPos === "center" ? 56 : state.centerPos === "top" ? 112 : -4;
       const numY = hemiTop + cy - posOffset;
-      parts.push(`<text x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="800">${numStr}</text>`);
+      parts.push(`<text x="${cx}" y="${numY}" text-anchor="middle" fill="${centerTextColor}" font-size="${fontSize}" font-weight="700" font-family="Liberation Sans, DejaVu Sans, Arial, Helvetica, sans-serif">${numStr}</text>`);
 
     }
 
@@ -2665,6 +2725,11 @@
         state.independentGroups = state.parties.filter(isIndependentParty);
         state.highlightedPartyIndex = null;
         state.hoveredPartyIndex = null;
+        activeDraftId = null;
+        lastSavedSnapshotJson = null;
+        draftDirty = false;
+        try { localStorage.removeItem(ACTIVE_DRAFT_ID_KEY); } catch (e) {}
+        updateSaveChangesButton();
         syncInputsFromState();
         renderAll();
         showToast("JSON загружен");
